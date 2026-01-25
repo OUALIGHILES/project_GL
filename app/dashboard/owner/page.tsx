@@ -37,8 +37,10 @@ export default function OwnerDashboard() {
     if (!isLoading && user) {
       const fetchData = async () => {
         try {
-          // Fetch reservations
-          const reservationsRes = await fetch('/api/reservations?userType=owner')
+          // Fetch reservations with credentials included
+          const reservationsRes = await fetch('/api/reservations?userType=owner', {
+            credentials: 'include'
+          })
           const reservationsData = await reservationsRes.json()
 
           if (!reservationsRes.ok) {
@@ -60,7 +62,9 @@ export default function OwnerDashboard() {
             .reduce((sum: number, r: Reservation) => sum + r.total_price, 0)
 
           // Fetch active listings count for the current user
-          const listingsRes = await fetch(`/api/listings?userId=${user.id}`)
+          const listingsRes = await fetch(`/api/listings?userId=${user.id}`, {
+            credentials: 'include'
+          })
           const listingsData = await listingsRes.json()
 
           if (!listingsRes.ok) {
@@ -92,6 +96,7 @@ export default function OwnerDashboard() {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
+        credentials: 'include'
       })
 
       if (response.ok) {
