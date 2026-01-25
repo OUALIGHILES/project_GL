@@ -50,8 +50,13 @@ export default function OwnerDashboard() {
           .filter((r: Reservation) => r.status === 'completed')
           .reduce((sum: number, r: Reservation) => sum + r.total_price, 0)
 
+        // Fetch active listings count for the current user
+        const listingsRes = await fetch(`/api/listings?userId=${user.id}`)
+        const listingsData = await listingsRes.json()
+        const activeListingsCount = listingsData.listings ? listingsData.listings.length : 0
+
         setStats({
-          activeListings: 10, // This would come from API in production
+          activeListings: activeListingsCount,
           totalEarnings,
           pendingRequests: pendingCount,
         })
