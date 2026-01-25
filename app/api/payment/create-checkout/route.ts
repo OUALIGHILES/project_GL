@@ -46,13 +46,17 @@ export async function POST(request: NextRequest) {
     // Mock response
     const mockCheckoutUrl = `https://checkout.chargily.io/test?checkout_id=test_${reservation_id}`
 
+    // Generate a mock provider payment ID for the test environment
+    const providerPaymentId = `ch_test_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
     // Store payment record
     const { error: paymentError } = await supabase.from('payments').insert([
       {
         reservation_id,
+        provider: 'chargily',
+        provider_payment_id: providerPaymentId, // Required field
         amount,
         status: 'pending',
-        payment_method: 'chargily',
         created_at: new Date(),
         updated_at: new Date(),
       },
