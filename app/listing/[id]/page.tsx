@@ -135,15 +135,62 @@ export default function ListingDetailPage() {
     }
   }, [params.id])
 
-  const handleRent = () => {
+  const handleRent = async () => {
     if (!user) {
       setAuthAction('rent');
       setShowAuthModal(true);
       return;
     }
 
-    // Navigate to checkout page
-    router.push(`/checkout/${params.id}`)
+    if (!dateRange?.from || !dateRange?.to) {
+      alert('Please select dates for your rental period');
+      return;
+    }
+
+    try {
+      // Calculate total price based on selected dates
+      const numberOfDays = Math.ceil(
+        (dateRange.to.getTime() - dateRange.from.getTime()) / (1000 * 60 * 60 * 24)
+      ) + 1;
+
+      // Calculate discount based on duration
+      let dailyRate = listing.price_per_day;
+      if (numberOfDays >= 30) {
+        dailyRate *= 0.8; // 20% discount
+      } else if (numberOfDays >= 7) {
+        dailyRate *= 0.9; // 10% discount
+      }
+
+      const totalPrice = dailyRate * numberOfDays;
+
+      // Create reservation
+      const response = await fetch('/api/reservations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          listing_id: params.id,
+          rental_start_date: dateRange.from.toISOString(),
+          rental_end_date: dateRange.to.toISOString(),
+          total_price: totalPrice,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to create reservation');
+      }
+
+      const data = await response.json();
+      const reservationId = data.reservation.id;
+
+      // Navigate to checkout page with reservation ID
+      router.push(`/checkout/${reservationId}`);
+    } catch (error) {
+      console.error('Error creating reservation:', error);
+      alert(error instanceof Error ? error.message : 'Failed to create reservation');
+    }
   }
 
   const handleContactOwner = () => {
