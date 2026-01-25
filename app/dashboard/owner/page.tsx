@@ -220,15 +220,15 @@ export default function OwnerDashboard() {
                             <div className="flex space-x-2">
                               <button
                                 onClick={() => handleStatusChange(reservation.id, 'confirmed')}
-                                className="text-blue-600 hover:text-blue-900 font-medium"
+                                className="bg-green-500 hover:bg-green-600 text-white font-medium py-2 px-4 rounded-md transition duration-150 ease-in-out transform hover:scale-[1.02] active:scale-[0.98] border border-green-600"
                               >
-                                Accept
+                                ✓ Accept
                               </button>
                               <button
                                 onClick={() => handleStatusChange(reservation.id, 'rejected')}
-                                className="text-red-600 hover:text-red-900 font-medium"
+                                className="bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-4 rounded-md transition duration-150 ease-in-out transform hover:scale-[1.02] active:scale-[0.98] border border-red-600"
                               >
-                                Reject
+                                ✗ Reject
                               </button>
                             </div>
                           ) : (
