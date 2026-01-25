@@ -13,7 +13,8 @@ interface Reservation {
   rental_start_date: string
   rental_end_date: string
   total_price: number
-  listing: { id: string; title: string; images: string[] }
+  listing_id: string
+  listing?: { id: string; title: string; images: string[] }
   renter: { id: string; full_name: string; avatar_url: string }
 }
 
@@ -36,21 +37,54 @@ export default function RenterDashboard() {
         // Fetch reservations
         const reservationsRes = await fetch('/api/reservations?userType=renter')
         const reservationsData = await reservationsRes.json()
-        setReservations(reservationsData.reservations || [])
+        let reservationsWithListings = reservationsData.reservations || []
+
+        // Fetch listing data for each reservation
+        reservationsWithListings = await Promise.all(
+          reservationsWithListings.map(async (reservation: Reservation) => {
+            if (reservation.listing_id) {
+              try {
+                const listingRes = await fetch(`/api/listings/${reservation.listing_id}`)
+                const listingData = await listingRes.json()
+                return {
+                  ...reservation,
+                  listing: {
+                    id: listingData.id,
+                    title: listingData.title,
+                    images: listingData.images || []
+                  }
+                }
+              } catch (err) {
+                console.error('Error fetching listing data:', err)
+                return {
+                  ...reservation,
+                  listing: {
+                    id: reservation.listing_id,
+                    title: 'Unknown Listing',
+                    images: []
+                  }
+                }
+              }
+            }
+            return reservation
+          })
+        )
+
+        setReservations(reservationsWithListings)
 
         // Calculate stats
-        const active = (reservationsData.reservations || []).filter((r: Reservation) => {
+        const active = reservationsWithListings.filter((r: Reservation) => {
           const today = new Date()
           const startDate = new Date(r.rental_start_date)
           const endDate = new Date(r.rental_end_date)
           return today >= startDate && today <= endDate && r.status === 'confirmed'
         }).length
 
-        const completed = (reservationsData.reservations || []).filter(
+        const completed = reservationsWithListings.filter(
           (r: Reservation) => r.status === 'completed'
         ).length
 
-        const totalSpent = (reservationsData.reservations || []).reduce(
+        const totalSpent = reservationsWithListings.reduce(
           (sum: number, r: Reservation) => sum + r.total_price,
           0
         )
@@ -171,10 +205,10 @@ export default function RenterDashboard() {
                   className="bg-card p-6 rounded-lg border border-border flex items-center justify-between"
                 >
                   <div className="flex items-center gap-4 flex-1">
-                    {reservation.listing.images && reservation.listing.images[0] && (
+                    {reservation.listing && reservation.listing.images && reservation.listing.images[0] && (
                       <Image
                         src={reservation.listing.images[0] || "/placeholder.svg"}
-                        alt={reservation.listing.title}
+                        alt={reservation.listing.title || "Listing image"}
                         width={80}
                         height={80}
                         className="rounded-lg object-cover"

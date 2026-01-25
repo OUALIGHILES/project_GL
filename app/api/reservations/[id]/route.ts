@@ -67,9 +67,7 @@ export async function GET(
     const { data: reservation, error } = await serviceRoleSupabase
       .from('reservations')
       .select(`
-        *,
-        listing:listings(id, title, images, price_per_day),
-        renter:users(id, full_name, email, avatar_url)
+        *
       `)
       .eq('id', id)
       .single()
