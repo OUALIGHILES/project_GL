@@ -14,6 +14,7 @@ interface Reservation {
   rental_end_date: string
   total_price: number
   listing_id: string
+  title?: string  // Add title as a direct property as fallback
   renter?: { id: string; full_name: string; name: string; avatar_url: string }
   listing?: { id: string; title: string; images: string[] }
   created_at?: string
@@ -203,7 +204,9 @@ export default function OwnerDashboard() {
                             )}
                             <div className="ml-4">
                               <div className="text-sm font-medium text-gray-900">
-                                {reservation.listing?.title || 'Unknown Item'}
+                                {reservation.listing?.title ||
+                                 reservation.title ||
+                                 `Listing #${reservation.listing_id.substring(0, 8)}`}
                               </div>
                             </div>
                           </div>
