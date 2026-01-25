@@ -16,6 +16,7 @@ interface Reservation {
   listing_id: string
   renter?: { id: string; full_name: string; avatar_url: string }
   listing?: { id: string; title: string; images: string[] }
+  created_at?: string
 }
 
 export default function OwnerDashboard() {
@@ -145,80 +146,108 @@ export default function OwnerDashboard() {
           <p className="text-muted-foreground">Manage your rental items</p>
         </div>
 
-        {/* Reservations */}
+        {/* Incoming Requests Table */}
         <div>
-          <h2 className="text-2xl font-bold text-foreground mb-6">Rental Requests</h2>
+          <h2 className="text-2xl font-bold text-foreground mb-6">Incoming Requests</h2>
 
           {reservations.length === 0 ? (
             <div className="text-center py-12 bg-card rounded-lg border border-border">
               <p className="text-muted-foreground">No rental requests yet</p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {reservations.map((reservation) => (
-                <div
-                  key={reservation.id}
-                  className="bg-card p-6 rounded-lg border border-border flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-4 flex-1">
-                    {reservation.listing && reservation.listing.images && reservation.listing.images[0] && (
-                      <Image
-                        src={reservation.listing.images[0] || "/placeholder.svg"}
-                        alt={reservation.listing.title || "Listing image"}
-                        width={80}
-                        height={80}
-                        className="rounded-lg object-cover"
-                      />
-                    )}
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-foreground mb-1">
-                        {reservation.listing.title}
-                      </h3>
-                      <p className="text-sm text-muted-foreground mb-2">
-                        Renter: {reservation.renter?.full_name || 'Unknown'}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {new Date(reservation.rental_start_date).toLocaleDateString()} -{' '}
-                        {new Date(reservation.rental_end_date).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="text-right mr-6">
-                    <p className="text-lg font-bold text-primary mb-2">
-                      {reservation.total_price}DA
-                    </p>
-                    <p className={`text-sm font-semibold ${
-                      reservation.status === 'pending'
-                        ? 'text-yellow-600'
-                        : reservation.status === 'confirmed'
-                          ? 'text-green-600'
-                          : 'text-muted-foreground'
-                    }`}>
-                      {reservation.status.charAt(0).toUpperCase() + reservation.status.slice(1)}
-                    </p>
-                  </div>
-
-                  {reservation.status === 'pending' && (
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        onClick={() => handleStatusChange(reservation.id, 'confirmed')}
-                        className="bg-primary hover:bg-primary/90"
-                      >
-                        Approve
-                      </Button>
-                      <Button
-                        size="sm"
-                        onClick={() => handleStatusChange(reservation.id, 'rejected')}
-                        variant="outline"
-                      >
-                        Reject
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              ))}
+            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Item
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Request From
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Rental Start Date
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Return Date
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Request Date
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Decision
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {reservations.map((reservation) => (
+                      <tr key={reservation.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center">
+                            {reservation.listing && reservation.listing.images && reservation.listing.images[0] && (
+                              <div className="flex-shrink-0 h-10 w-10">
+                                <Image
+                                  className="h-10 w-10 rounded-md object-cover"
+                                  src={reservation.listing.images[0] || "/placeholder.svg"}
+                                  alt={reservation.listing.title || "Listing image"}
+                                  width={40}
+                                  height={40}
+                                />
+                              </div>
+                            )}
+                            <div className="ml-4">
+                              <div className="text-sm font-medium text-gray-900">
+                                {reservation.listing?.title || 'Unknown Item'}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900">{reservation.renter?.full_name || 'Unknown'}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {new Date(reservation.rental_start_date).toISOString().split('T')[0]}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {new Date(reservation.rental_end_date).toISOString().split('T')[0]}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {new Date(reservation.created_at || reservation.rental_start_date).toISOString().split('T')[0]}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                          {reservation.status === 'pending' ? (
+                            <div className="flex space-x-2">
+                              <button
+                                onClick={() => handleStatusChange(reservation.id, 'confirmed')}
+                                className="text-blue-600 hover:text-blue-900 font-medium"
+                              >
+                                Accept
+                              </button>
+                              <button
+                                onClick={() => handleStatusChange(reservation.id, 'rejected')}
+                                className="text-red-600 hover:text-red-900 font-medium"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          ) : (
+                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                              reservation.status === 'confirmed'
+                                ? 'bg-green-100 text-green-800'
+                                : reservation.status === 'rejected'
+                                  ? 'bg-red-100 text-red-800'
+                                  : 'bg-gray-100 text-gray-800'
+                            }`}>
+                              {reservation.status.charAt(0).toUpperCase() + reservation.status.slice(1)}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>
