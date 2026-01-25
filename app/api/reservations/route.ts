@@ -125,7 +125,8 @@ export async function GET(request: NextRequest) {
       query = serviceRoleSupabase
         .from('reservations')
         .select(`
-          *
+          *,
+          renter:users!renter_id(id, full_name, avatar_url)
         `)
         .in('listing_id', listingIds);
     } else {
@@ -133,7 +134,8 @@ export async function GET(request: NextRequest) {
       query = serviceRoleSupabase
         .from('reservations')
         .select(`
-          *
+          *,
+          listing:listings!listing_id(id, title, images)
         `)
         .eq('renter_id', userId);
     }

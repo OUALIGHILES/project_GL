@@ -15,7 +15,7 @@ interface Reservation {
   total_price: number
   listing_id: string
   listing?: { id: string; title: string; images: string[] }
-  renter: { id: string; full_name: string; avatar_url: string }
+  renter?: { id: string; full_name: string; avatar_url: string }
 }
 
 export default function RenterDashboard() {
@@ -37,38 +37,7 @@ export default function RenterDashboard() {
         // Fetch reservations
         const reservationsRes = await fetch('/api/reservations?userType=renter')
         const reservationsData = await reservationsRes.json()
-        let reservationsWithListings = reservationsData.reservations || []
-
-        // Fetch listing data for each reservation
-        reservationsWithListings = await Promise.all(
-          reservationsWithListings.map(async (reservation: Reservation) => {
-            if (reservation.listing_id) {
-              try {
-                const listingRes = await fetch(`/api/listings/${reservation.listing_id}`)
-                const listingData = await listingRes.json()
-                return {
-                  ...reservation,
-                  listing: {
-                    id: listingData.id,
-                    title: listingData.title,
-                    images: listingData.images || []
-                  }
-                }
-              } catch (err) {
-                console.error('Error fetching listing data:', err)
-                return {
-                  ...reservation,
-                  listing: {
-                    id: reservation.listing_id,
-                    title: 'Unknown Listing',
-                    images: []
-                  }
-                }
-              }
-            }
-            return reservation
-          })
-        )
+        const reservationsWithListings = reservationsData.reservations || []
 
         setReservations(reservationsWithListings)
 

@@ -20,7 +20,7 @@ interface Reservation {
     images: string[]
     price_per_day: number
   }
-  renter: {
+  renter?: {
     id: string
     full_name: string
     email: string
@@ -237,7 +237,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
                   <input
                     id="name"
                     type="text"
-                    value={reservation.renter.full_name}
+                    value={reservation.renter?.full_name || ''}
                     readOnly
                     className="w-full border border-border rounded-lg p-3 bg-muted text-foreground"
                   />
@@ -250,7 +250,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
                   <input
                     id="email"
                     type="email"
-                    value={reservation.renter.email}
+                    value={reservation.renter?.email || ''}
                     readOnly
                     className="w-full border border-border rounded-lg p-3 bg-muted text-foreground"
                   />

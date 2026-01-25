@@ -14,8 +14,8 @@ interface Reservation {
   rental_end_date: string
   total_price: number
   listing_id: string
+  renter?: { id: string; full_name: string; avatar_url: string }
   listing?: { id: string; title: string; images: string[] }
-  renter: { id: string; full_name: string; avatar_url: string }
 }
 
 export default function OwnerDashboard() {
@@ -37,38 +37,7 @@ export default function OwnerDashboard() {
         // Fetch reservations
         const reservationsRes = await fetch('/api/reservations?userType=owner')
         const reservationsData = await reservationsRes.json()
-        let reservationsWithListings = reservationsData.reservations || []
-
-        // Fetch listing data for each reservation
-        reservationsWithListings = await Promise.all(
-          reservationsWithListings.map(async (reservation: Reservation) => {
-            if (reservation.listing_id) {
-              try {
-                const listingRes = await fetch(`/api/listings/${reservation.listing_id}`)
-                const listingData = await listingRes.json()
-                return {
-                  ...reservation,
-                  listing: {
-                    id: listingData.id,
-                    title: listingData.title,
-                    images: listingData.images || []
-                  }
-                }
-              } catch (err) {
-                console.error('Error fetching listing data:', err)
-                return {
-                  ...reservation,
-                  listing: {
-                    id: reservation.listing_id,
-                    title: 'Unknown Listing',
-                    images: []
-                  }
-                }
-              }
-            }
-            return reservation
-          })
-        )
+        const reservationsWithListings = reservationsData.reservations || []
 
         setReservations(reservationsWithListings)
 
@@ -206,7 +175,7 @@ export default function OwnerDashboard() {
                         {reservation.listing.title}
                       </h3>
                       <p className="text-sm text-muted-foreground mb-2">
-                        Renter: {reservation.renter.full_name}
+                        Renter: {reservation.renter?.full_name || 'Unknown'}
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {new Date(reservation.rental_start_date).toLocaleDateString()} -{' '}
