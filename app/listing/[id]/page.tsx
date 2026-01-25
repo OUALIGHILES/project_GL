@@ -20,7 +20,7 @@ import {
 import { Navbar } from '@/components/navbar'
 import { Footer } from '@/components/footer'
 import Image from 'next/image'
-import { format } from 'date-fns'
+import { format, isWithinInterval, eachDayOfInterval, isBefore, isAfter, isEqual } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { DateRange } from 'react-day-picker'
 import { Calendar } from '@/components/ui/calendar'
@@ -91,6 +91,7 @@ export default function ListingDetailPage() {
     from: undefined,
     to: undefined
   })
+  const [unavailableDates, setUnavailableDates] = useState<Date[]>([])
   const [showAllReviews, setShowAllReviews] = useState(false)
   const [showAuthModal, setShowAuthModal] = useState(false)
   const [authAction, setAuthAction] = useState<'rent' | 'contact' | 'review' | null>(null)
@@ -124,6 +125,9 @@ export default function ListingDetailPage() {
           const reviewsData = await reviewsResponse.json()
           setReviews(reviewsData.reviews || reviewsData)
         }
+
+        // Fetch unavailable dates
+        await fetchUnavailableDates(params.id);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'An error occurred')
       } finally {
@@ -135,6 +139,32 @@ export default function ListingDetailPage() {
       fetchListing()
     }
   }, [params.id])
+
+  const fetchUnavailableDates = async (listingId: string) => {
+    try {
+      const response = await fetch(`/api/reservations?listing_id=${listingId}&status=confirmed,pending`);
+      if (response.ok) {
+        const data = await response.json();
+        const reservations = data.reservations || [];
+
+        // Convert reservation dates to Date objects and collect all unavailable dates
+        const allUnavailableDates: Date[] = [];
+        reservations.forEach((reservation: any) => {
+          const startDate = new Date(reservation.start_date);
+          const endDate = new Date(reservation.end_date);
+
+          // Add all dates between start and end date to unavailable dates
+          const interval = { start: startDate, end: endDate };
+          const datesInRange = eachDayOfInterval(interval);
+          allUnavailableDates.push(...datesInRange);
+        });
+
+        setUnavailableDates(allUnavailableDates);
+      }
+    } catch (error) {
+      console.error('Error fetching unavailable dates:', error);
+    }
+  };
 
   const handleRent = async () => {
     if (!user) {
@@ -544,6 +574,18 @@ export default function ListingDetailPage() {
                     selected={dateRange}
                     onSelect={setDateRange}
                     className="w-full"
+                    disabled={(date) =>
+                      unavailableDates.some(unavailableDate =>
+                        isEqual(date, unavailableDate) ||
+                        isBefore(date, new Date()) // Disable past dates
+                      )
+                    }
+                    modifiers={{
+                      unavailable: unavailableDates
+                    }}
+                    modifiersClassNames={{
+                      unavailable: "bg-red-200 text-red-800 opacity-50 cursor-not-allowed"
+                    }}
                   />
 
                   {dateRange?.from && dateRange?.to && (

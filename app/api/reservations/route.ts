@@ -15,19 +15,47 @@ function getServiceRoleSupabase() {
   return createClient(supabaseUrl, serviceRoleKey)
 }
 
-// Get user's reservations
+// Get user's reservations or reservations for a specific listing
 export async function GET(request: NextRequest) {
   try {
-    // Get the session tokens from cookies
-    const cookieStore = await cookies()
-    const accessToken = cookieStore.get('sb-access-token')?.value
+    const { searchParams } = new URL(request.url);
+    const listingId = searchParams.get('listing_id');
+    const statusParam = searchParams.get('status');
+    const cookieStore = await cookies();
+    const accessToken = cookieStore.get('sb-access-token')?.value;
 
+    // If listing_id is provided, fetch reservations for that listing (public access)
+    if (listingId) {
+      const serviceRoleSupabase = getServiceRoleSupabase();
+
+      let query = serviceRoleSupabase
+        .from('reservations')
+        .select('id, listing_id, start_date, end_date, status')
+        .eq('listing_id', listingId);
+
+      // If status is provided, filter by status
+      if (statusParam) {
+        const statuses = statusParam.split(',');
+        query = query.in('status', statuses);
+      }
+
+      const { data: reservations, error } = await query;
+
+      if (error) {
+        console.error('Error fetching reservations for listing:', error);
+        return NextResponse.json({ error: error.message }, { status: 500 });
+      }
+
+      return NextResponse.json({ reservations: reservations || [] });
+    }
+
+    // Otherwise, fetch user's reservations (requires authentication)
     if (!accessToken) {
       console.error('No access token found in cookies');
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
-      )
+      );
     }
 
     // Create a Supabase client with the access token
@@ -41,25 +69,24 @@ export async function GET(request: NextRequest) {
           },
         },
       }
-    )
+    );
 
     // Get the user session
     const {
       data: { user },
       error: userError,
-    } = await supabase.auth.getUser()
+    } = await supabase.auth.getUser();
 
     if (userError || !user) {
       console.error('Error getting user session:', userError);
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
-      )
+      );
     }
 
-    const userId = user.id
-    const { searchParams } = new URL(request.url)
-    const userType = searchParams.get('userType') // 'renter' or 'owner'
+    const userId = user.id;
+    const userType = searchParams.get('userType'); // 'renter' or 'owner'
 
     // Validate userType parameter
     if (!userType || !['renter', 'owner'].includes(userType)) {
@@ -67,31 +94,31 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         { error: 'Invalid userType parameter. Must be "renter" or "owner"' },
         { status: 400 }
-      )
+      );
     }
 
     // Create a Supabase client with service role key for full access
-    const serviceRoleSupabase = getServiceRoleSupabase()
+    const serviceRoleSupabase = getServiceRoleSupabase();
 
-    let query
+    let query;
 
     if (userType === 'owner') {
       // First, get the listing IDs owned by the user
       const { data: userListings, error: listingsError } = await serviceRoleSupabase
         .from('listings')
         .select('id')
-        .eq('owner_id', userId)
+        .eq('owner_id', userId);
 
       if (listingsError) {
         console.error('Error fetching user listings:', listingsError);
-        return NextResponse.json({ error: listingsError.message }, { status: 500 })
+        return NextResponse.json({ error: listingsError.message }, { status: 500 });
       }
 
-      const listingIds = userListings?.map(listing => listing.id) || []
+      const listingIds = userListings?.map(listing => listing.id) || [];
 
       if (listingIds.length === 0) {
         // If the user has no listings, return empty array
-        return NextResponse.json({ reservations: [] })
+        return NextResponse.json({ reservations: [] });
       }
 
       // Get all reservations for items owned by user
@@ -102,7 +129,7 @@ export async function GET(request: NextRequest) {
           listings!inner(id, title, owner_id),
           users!inner(id, full_name, avatar_url)
         `)
-        .in('listing_id', listingIds)
+        .in('listing_id', listingIds);
     } else {
       // Get reservations made by user
       query = serviceRoleSupabase
@@ -112,14 +139,14 @@ export async function GET(request: NextRequest) {
           listings!inner(id, title, owner_id),
           users!inner(id, full_name, avatar_url)
         `)
-        .eq('renter_id', userId)
+        .eq('renter_id', userId);
     }
 
-    const { data: reservations, error } = await query.order('created_at', { ascending: false })
+    const { data: reservations, error } = await query.order('created_at', { ascending: false });
 
     if (error) {
       console.error('Error fetching reservations:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
     // Map the database field names to the expected frontend field names
@@ -129,7 +156,7 @@ export async function GET(request: NextRequest) {
       rental_end_date: res.end_date
     })) || [];
 
-    return NextResponse.json({ reservations: mappedReservations })
+    return NextResponse.json({ reservations: mappedReservations });
   } catch (error: any) {
     console.error('Unexpected error in GET /api/reservations:', error);
 
@@ -137,7 +164,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       { error: 'Failed to fetch reservations' },
       { status: 500 }
-    )
+    );
   }
 }
 
