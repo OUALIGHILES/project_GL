@@ -43,10 +43,11 @@ export default function OwnerDashboard() {
 
         setReservations(reservationsWithListings)
 
-        // Calculate stats
+        // Calculate stats from the fetched reservations
         const pendingCount = reservationsWithListings.filter(
           (r: Reservation) => r.status === 'pending'
         ).length
+
         const totalEarnings = reservationsWithListings
           .filter((r: Reservation) => r.status === 'completed')
           .reduce((sum: number, r: Reservation) => sum + r.total_price, 0)
