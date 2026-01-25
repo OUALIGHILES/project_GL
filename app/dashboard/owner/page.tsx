@@ -36,9 +36,21 @@ export default function OwnerDashboard() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        // Only fetch data if user is authenticated
+        if (!user) {
+          console.log('[v0] User not authenticated, skipping data fetch')
+          return
+        }
+
         // Fetch reservations
         const reservationsRes = await fetch('/api/reservations?userType=owner')
         const reservationsData = await reservationsRes.json()
+
+        if (!reservationsRes.ok) {
+          console.error('[v0] Error fetching reservations:', reservationsData.error)
+          return
+        }
+
         const reservationsWithListings = reservationsData.reservations || []
 
         setReservations(reservationsWithListings)
@@ -55,6 +67,12 @@ export default function OwnerDashboard() {
         // Fetch active listings count for the current user
         const listingsRes = await fetch(`/api/listings?userId=${user.id}`)
         const listingsData = await listingsRes.json()
+
+        if (!listingsRes.ok) {
+          console.error('[v0] Error fetching listings:', listingsData.error)
+          return
+        }
+
         const activeListingsCount = listingsData.listings ? listingsData.listings.length : 0
 
         setStats({
@@ -69,8 +87,11 @@ export default function OwnerDashboard() {
       }
     }
 
-    fetchData()
-  }, [])
+    // Only fetch data when user is loaded and authenticated
+    if (!isLoading && user) {
+      fetchData()
+    }
+  }, [user, isLoading])
 
   const handleStatusChange = async (reservationId: string, newStatus: string) => {
     try {
