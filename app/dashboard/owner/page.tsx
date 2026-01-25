@@ -31,67 +31,60 @@ export default function OwnerDashboard() {
     if (!isLoading && !user) {
       router.push('/auth/login')
     }
-  }, [user, isLoading]) // Removed router from dependency array to prevent infinite loop
+  }, [user, isLoading, router]) // Include router in dependency array
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        // Only fetch data if user is authenticated
-        if (!user) {
-          console.log('[v0] User not authenticated, skipping data fetch')
-          return
-        }
-
-        // Fetch reservations
-        const reservationsRes = await fetch('/api/reservations?userType=owner')
-        const reservationsData = await reservationsRes.json()
-
-        if (!reservationsRes.ok) {
-          console.error('[v0] Error fetching reservations:', reservationsData.error)
-          return
-        }
-
-        const reservationsWithListings = reservationsData.reservations || []
-
-        setReservations(reservationsWithListings)
-
-        // Calculate stats from the fetched reservations
-        const pendingCount = reservationsWithListings.filter(
-          (r: Reservation) => r.status === 'pending'
-        ).length
-
-        const totalEarnings = reservationsWithListings
-          .filter((r: Reservation) => r.status === 'completed')
-          .reduce((sum: number, r: Reservation) => sum + r.total_price, 0)
-
-        // Fetch active listings count for the current user
-        const listingsRes = await fetch(`/api/listings?userId=${user.id}`)
-        const listingsData = await listingsRes.json()
-
-        if (!listingsRes.ok) {
-          console.error('[v0] Error fetching listings:', listingsData.error)
-          return
-        }
-
-        const activeListingsCount = listingsData.listings ? listingsData.listings.length : 0
-
-        setStats({
-          activeListings: activeListingsCount,
-          totalEarnings,
-          pendingRequests: pendingCount,
-        })
-      } catch (err) {
-        console.log('[v0] Error fetching dashboard data:', err)
-      } finally {
-        setIsLoadingData(false)
-      }
-    }
-
-    // Only fetch data when user is loaded and authenticated
     if (!isLoading && user) {
+      const fetchData = async () => {
+        try {
+          // Fetch reservations
+          const reservationsRes = await fetch('/api/reservations?userType=owner')
+          const reservationsData = await reservationsRes.json()
+
+          if (!reservationsRes.ok) {
+            console.error('[v0] Error fetching reservations:', reservationsData.error)
+            return
+          }
+
+          const reservationsWithListings = reservationsData.reservations || []
+
+          setReservations(reservationsWithListings)
+
+          // Calculate stats from the fetched reservations
+          const pendingCount = reservationsWithListings.filter(
+            (r: Reservation) => r.status === 'pending'
+          ).length
+
+          const totalEarnings = reservationsWithListings
+            .filter((r: Reservation) => r.status === 'completed')
+            .reduce((sum: number, r: Reservation) => sum + r.total_price, 0)
+
+          // Fetch active listings count for the current user
+          const listingsRes = await fetch(`/api/listings?userId=${user.id}`)
+          const listingsData = await listingsRes.json()
+
+          if (!listingsRes.ok) {
+            console.error('[v0] Error fetching listings:', listingsData.error)
+            return
+          }
+
+          const activeListingsCount = listingsData.listings ? listingsData.listings.length : 0
+
+          setStats({
+            activeListings: activeListingsCount,
+            totalEarnings,
+            pendingRequests: pendingCount,
+          })
+        } catch (err) {
+          console.log('[v0] Error fetching dashboard data:', err)
+        } finally {
+          setIsLoadingData(false)
+        }
+      }
+
       fetchData()
     }
-  }, [user, isLoading])
+  }, [user, isLoading]) // Only fetch data when user or loading state changes
 
   const handleStatusChange = async (reservationId: string, newStatus: string) => {
     try {
