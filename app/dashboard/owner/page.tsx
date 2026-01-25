@@ -228,7 +228,7 @@ export default function OwnerDashboard() {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                           {new Date(reservation.rental_start_date).toISOString().split('T')[0]}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-red-500 font-medium">
                           {new Date(reservation.rental_end_date).toISOString().split('T')[0]}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
