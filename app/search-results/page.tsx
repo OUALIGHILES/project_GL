@@ -12,7 +12,7 @@ const sampleProducts = [
     price: 2000,
     currency: 'DA',
     unit: 'day',
-    imageUrl: '/placeholder-camera.jpg',
+    imageUrl: '/placeholder.png',
     likes: 5,
   },
   {
@@ -21,7 +21,7 @@ const sampleProducts = [
     price: 3500,
     currency: 'DA',
     unit: 'day',
-    imageUrl: '/placeholder-drone.jpg',
+    imageUrl: '/placeholder.png',
     likes: 12,
   },
   {
@@ -30,7 +30,7 @@ const sampleProducts = [
     price: 5000,
     currency: 'DA',
     unit: 'day',
-    imageUrl: '/placeholder-laptop.jpg',
+    imageUrl: '/placeholder.png',
     likes: 8,
   },
   {
@@ -39,7 +39,7 @@ const sampleProducts = [
     price: 1500,
     currency: 'DA',
     unit: 'day',
-    imageUrl: '/placeholder-scooter.jpg',
+    imageUrl: '/placeholder.png',
     likes: 3,
   },
   {
@@ -48,7 +48,7 @@ const sampleProducts = [
     price: 1800,
     currency: 'DA',
     unit: 'day',
-    imageUrl: '/placeholder-action-cam.jpg',
+    imageUrl: '/placeholder.png',
     likes: 7,
   },
   {
@@ -57,7 +57,7 @@ const sampleProducts = [
     price: 2200,
     currency: 'DA',
     unit: 'day',
-    imageUrl: '/placeholder-projector.jpg',
+    imageUrl: '/placeholder.png',
     likes: 4,
   },
 ];

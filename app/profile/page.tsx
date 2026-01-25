@@ -2,11 +2,15 @@
 
 import { useSession } from '@/hooks/use-session'
 import { useRouter } from 'next/navigation'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Navbar } from '@/components/navbar'
+import { Footer } from '@/components/footer'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { uploadProfilePicture } from '@/lib/profile-picture'
 
 export default function ProfilePage() {
   const { user: sessionUser, isLoading: sessionLoading } = useSession()
@@ -17,11 +21,14 @@ export default function ProfilePage() {
     phone: '',
     address: '',
     bio: '',
+    avatar_url: '',
   })
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [message, setMessage] = useState('')
+  const [isUploading, setIsUploading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -46,6 +53,7 @@ export default function ProfilePage() {
               phone: data.user.phone || '',
               address: data.user.address || '',
               bio: data.user.bio || '',
+              avatar_url: data.user.avatar_url || '',
             })
           } else {
             let errorData;
@@ -131,6 +139,44 @@ export default function ProfilePage() {
     }
   }
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!sessionUser?.id) {
+      setMessage('User not authenticated');
+      return;
+    }
+
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setMessage('');
+
+    try {
+      const imageUrl = await uploadProfilePicture(file, sessionUser.id);
+
+      if (imageUrl) {
+        // Update the profile data with the new avatar URL
+        setProfileData(prev => ({
+          ...prev,
+          avatar_url: imageUrl
+        }));
+
+        setMessage('Profile picture uploaded successfully!');
+      } else {
+        setMessage('Failed to upload profile picture');
+      }
+    } catch (error: any) {
+      console.error('Error uploading profile picture:', error);
+      setMessage(error.message || 'An error occurred while uploading the profile picture');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const triggerFileSelect = () => {
+    fileInputRef.current?.click();
+  };
+
   if (sessionLoading || isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -145,17 +191,19 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">Profile</h1>
-          <p className="text-muted-foreground">Manage your account information</p>
-        </div>
+    <>
+      <Navbar />
+      <div className="min-h-screen bg-background pt-16"> {/* Added padding-top to account for fixed navbar */}
+        <div className="max-w-4xl mx-auto px-4 py-8">
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-foreground">Profile</h1>
+            <p className="text-muted-foreground">Manage your account information</p>
+          </div>
 
         {message && (
           <div className={`mb-6 p-4 rounded-lg ${
-            message.includes('successfully') 
-              ? 'bg-green-100 text-green-800 border border-green-200' 
+            message.includes('successfully')
+              ? 'bg-green-100 text-green-800 border border-green-200'
               : 'bg-red-100 text-red-800 border border-red-200'
           }`}>
             {message}
@@ -167,6 +215,47 @@ export default function ProfilePage() {
             <CardTitle>Personal Information</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
+            {/* Profile Picture Section */}
+            <div className="flex flex-col items-center space-y-4">
+              <Avatar className="h-24 w-24">
+                {profileData.avatar_url ? (
+                  <AvatarImage src={profileData.avatar_url} alt={profileData.full_name} />
+                ) : (
+                  <AvatarFallback>
+                    {profileData.full_name
+                      .split(' ')
+                      .map(n => n[0])
+                      .join('')
+                      .toUpperCase()}
+                  </AvatarFallback>
+                )}
+              </Avatar>
+
+              <div className="flex flex-col items-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={triggerFileSelect}
+                  disabled={!isEditing || isUploading}
+                  className="mb-2"
+                >
+                  {isUploading ? 'Uploading...' : 'Change Photo'}
+                </Button>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleImageUpload}
+                  accept="image/*"
+                  className="hidden"
+                />
+                {isEditing && (
+                  <p className="text-sm text-muted-foreground">
+                    JPG, PNG, GIF, or WebP (Max 5MB)
+                  </p>
+                )}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="full_name">Full Name</Label>
@@ -178,7 +267,7 @@ export default function ProfilePage() {
                   disabled={!isEditing}
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -190,7 +279,7 @@ export default function ProfilePage() {
                   disabled={!isEditing}
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="phone">Phone Number</Label>
                 <Input
@@ -202,7 +291,7 @@ export default function ProfilePage() {
                   placeholder="+213 XXX XX XX XX"
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="address">Address</Label>
                 <Input
@@ -215,7 +304,7 @@ export default function ProfilePage() {
                 />
               </div>
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="bio">Bio</Label>
               <textarea
@@ -229,10 +318,10 @@ export default function ProfilePage() {
                 placeholder="Tell us about yourself..."
               />
             </div>
-            
+
             <div className="flex justify-end gap-4 pt-4">
               {!isEditing ? (
-                <Button 
+                <Button
                   onClick={() => setIsEditing(true)}
                   className="bg-primary hover:bg-primary/90"
                 >
@@ -265,6 +354,7 @@ export default function ProfilePage() {
                                 phone: data.user.phone || '',
                                 address: data.user.address || '',
                                 bio: data.user.bio || '',
+                                avatar_url: data.user.avatar_url || '',
                               })
                             } else {
                               let errorData;
@@ -286,7 +376,7 @@ export default function ProfilePage() {
                   >
                     Cancel
                   </Button>
-                  <Button 
+                  <Button
                     onClick={handleSave}
                     disabled={isSaving}
                     className="bg-primary hover:bg-primary/90"
@@ -313,7 +403,7 @@ export default function ProfilePage() {
                 </div>
                 <Button variant="outline">Change Password</Button>
               </div>
-              
+
               <div className="flex justify-between items-center py-4 border-b border-border">
                 <div>
                   <h3 className="font-medium text-foreground">Two-Factor Authentication</h3>
@@ -321,7 +411,7 @@ export default function ProfilePage() {
                 </div>
                 <Button variant="outline">Enable</Button>
               </div>
-              
+
               <div className="flex justify-between items-center py-4">
                 <div>
                   <h3 className="font-medium text-foreground">Delete Account</h3>
@@ -333,6 +423,8 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
       </div>
+      <Footer />
     </div>
+    </>
   )
 }

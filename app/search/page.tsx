@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input'
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Image from 'next/image'
+import { Navbar } from '@/components/navbar'
+import { Footer } from '@/components/footer'
 
 interface Listing {
   id: string
@@ -60,7 +62,7 @@ export default function SearchPage() {
         const data = await response.json()
         setListings(data.listings || [])
       } catch (err) {
-        console.log('[v0] Error fetching listings:', err)
+        console.error('Error fetching listings:', err)
       } finally {
         setIsLoading(false)
       }
@@ -82,22 +84,10 @@ export default function SearchPage() {
   const categories = ['Camera', 'Projector', 'Tools', 'Electronics', 'Sports', 'Other']
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-gray-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="text-2xl font-bold text-blue-600">
-            DZ Rentit
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/">
-              <Button variant="outline">Back to Home</Button>
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <div className="max-w-7xl mx-auto px-4 py-8">
+    <>
+      <Navbar />
+      <div className="min-h-screen bg-gray-50 pt-16">
+        <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Filters Sidebar */}
           <div className="space-y-6">
@@ -242,6 +232,8 @@ export default function SearchPage() {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
+    </>
   )
 }

@@ -39,7 +39,7 @@ export default function ReviewPage({ params }: { params: Promise<{ id: string }>
       const data = await response.json()
       setListing(data.listing)
     } catch (err) {
-      console.log('[v0] Error fetching listing:', err)
+      console.error('Error fetching listing:', err)
       setError('Failed to load listing')
     } finally {
       setIsLoading(false)

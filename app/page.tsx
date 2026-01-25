@@ -74,30 +74,80 @@ export default function Home() {
       <Navbar />
       <main className="min-h-screen bg-background">
         {/* Hero Section */}
-        <section className="bg-muted py-12 md:py-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-8">
-              <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-2">
-                Rent <span className="text-primary">something</span>
-              </h1>
-              <h2 className="text-3xl md:text-4xl font-bold text-foreground">
-                and <span className="text-primary">save your money</span>
-              </h2>
-            </div>
+        <section className="relative bg-gradient-to-br from-muted to-background py-16 md:py-24 lg:py-32 overflow-hidden">
+          {/* Decorative Elements */}
+          <div className="absolute top-10 left-10 w-32 h-32 rounded-full bg-primary/10 blur-xl animate-pulse"></div>
+          <div className="absolute bottom-10 right-10 w-40 h-40 rounded-full bg-secondary/10 blur-xl animate-pulse animation-delay-1000"></div>
 
-            {/* Search Bar */}
-            <form onSubmit={handleSearch} className="max-w-2xl mx-auto">
-              <div className="relative">
-                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={20} />
-                <Input
-                  type="text"
-                  placeholder="Search for an item to rent..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-12 pr-4 py-3 bg-white border border-border rounded-lg w-full"
-                />
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div className="flex flex-col items-center text-center">
+              <div className="mb-8 animate-fade-in-up">
+                <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-foreground mb-4 leading-tight tracking-tight">
+                  Rent <span className="inline-block relative">
+                    <span className="relative z-10 text-primary font-extrabold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">something</span>
+                    <span className="absolute -bottom-1 left-0 w-full h-1 bg-gradient-to-r from-primary to-secondary opacity-30 transform -skew-x-12"></span>
+                  </span>
+                </h1>
+                <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-foreground leading-tight tracking-tight">
+                  and <span className="inline-block relative">
+                    <span className="relative z-10 text-primary font-extrabold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">save your money</span>
+                    <span className="absolute -bottom-1 left-0 w-full h-1 bg-gradient-to-r from-primary to-secondary opacity-30 transform -skew-x-12"></span>
+                  </span>
+                </h2>
               </div>
-            </form>
+
+              {/* Subtitle */}
+              <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-2xl mx-auto animate-fade-in-up animation-delay-200">
+                Discover affordable rentals in your community and make extra income by sharing your items
+              </p>
+
+              {/* Search Bar */}
+              <form onSubmit={handleSearch} className="w-full max-w-2xl animate-fade-in-up animation-delay-300">
+                <div className="relative group">
+                  <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-primary" size={24} />
+                  <Input
+                    type="text"
+                    placeholder="Search for an item to rent..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-14 pr-32 py-4 bg-white border border-border rounded-xl w-full shadow-lg focus:shadow-xl transition-all duration-300 text-lg group-hover:shadow-xl"
+                  />
+                  <Button type="submit" className="absolute right-2 top-1/2 transform -translate-y-1/2 h-10 px-6 bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-white rounded-lg transition-all duration-300 shadow-md hover:shadow-lg">
+                    Search
+                  </Button>
+                </div>
+              </form>
+
+              {/* Stats */}
+              <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-6 w-full max-w-2xl animate-fade-in-up animation-delay-500">
+                <div className="bg-card p-5 rounded-xl border border-border shadow-sm hover:shadow-md transition-shadow duration-300">
+                  <div className="text-2xl font-bold text-primary">10k+</div>
+                  <div className="text-sm text-muted-foreground">Items Available</div>
+                </div>
+                <div className="bg-card p-5 rounded-xl border border-border shadow-sm hover:shadow-md transition-shadow duration-300">
+                  <div className="text-2xl font-bold text-primary">5k+</div>
+                  <div className="text-sm text-muted-foreground">Happy Renters</div>
+                </div>
+                <div className="bg-card p-5 rounded-xl border border-border shadow-sm hover:shadow-md transition-shadow duration-300">
+                  <div className="text-2xl font-bold text-primary">24/7</div>
+                  <div className="text-sm text-muted-foreground">Support</div>
+                </div>
+              </div>
+
+              {/* Call to Action */}
+              <div className="mt-10 flex flex-col sm:flex-row gap-4 animate-fade-in-up animation-delay-700">
+                <Link href="/auth/signup">
+                  <Button size="lg" className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-white px-8 py-6 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all duration-300">
+                    Start Renting Now
+                  </Button>
+                </Link>
+                <Link href="/search">
+                  <Button size="lg" variant="outline" className="border-primary text-primary hover:bg-primary/5 px-8 py-6 text-lg rounded-xl shadow-md hover:shadow-lg transition-all duration-300">
+                    Browse Items
+                  </Button>
+                </Link>
+              </div>
+            </div>
           </div>
         </section>
 

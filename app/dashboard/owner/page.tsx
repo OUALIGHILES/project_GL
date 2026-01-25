@@ -44,7 +44,7 @@ export default function OwnerDashboard() {
           const reservationsData = await reservationsRes.json()
 
           if (!reservationsRes.ok) {
-            console.error('[v0] Error fetching reservations:', reservationsData.error)
+            console.error('Error fetching reservations:', reservationsData.error)
             return
           }
 
@@ -68,7 +68,7 @@ export default function OwnerDashboard() {
           const listingsData = await listingsRes.json()
 
           if (!listingsRes.ok) {
-            console.error('[v0] Error fetching listings:', listingsData.error)
+            console.error('Error fetching listings:', listingsData.error)
             return
           }
 
@@ -80,7 +80,7 @@ export default function OwnerDashboard() {
             pendingRequests: pendingCount,
           })
         } catch (err) {
-          console.log('[v0] Error fetching dashboard data:', err)
+          console.error('Error fetching dashboard data:', err)
         } finally {
           setIsLoadingData(false)
         }
@@ -108,7 +108,7 @@ export default function OwnerDashboard() {
         )
       }
     } catch (err) {
-      console.log('[v0] Error updating reservation:', err)
+      console.error('Error updating reservation:', err)
     }
   }
 

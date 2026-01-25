@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession } from '@/hooks/use-session'
 import { Button } from '@/components/ui/button'
+import { DZRentitLogo } from '@/components/DZRentitLogo'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,12 +22,7 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 font-bold text-xl">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <span className="text-primary-foreground">DZ</span>
-            </div>
-            <span className="text-foreground">Rentit</span>
-          </Link>
+          <DZRentitLogo className="" />
 
           {/* Navigation Links */}
           <div className="hidden md:flex items-center gap-8">
@@ -86,7 +82,8 @@ export function Navbar() {
                     <DropdownMenuItem
                       onSelect={async () => {
                         await fetch('/api/auth/logout', { method: 'POST' })
-                        router.push('/')
+                        // Force a full page refresh to ensure all cached data is cleared
+                        window.location.href = '/'
                       }}
                     >
                       Log out

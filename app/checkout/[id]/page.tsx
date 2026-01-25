@@ -59,7 +59,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
 
       setReservation(data.reservation)
     } catch (err) {
-      console.log('[v0] Error fetching reservation:', err)
+      console.error('Error fetching reservation:', err)
       setError('An error occurred while loading the reservation.')
     } finally {
       setIsLoading(false)

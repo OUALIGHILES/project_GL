@@ -20,6 +20,7 @@ import {
 import { Navbar } from '@/components/navbar'
 import { Footer } from '@/components/footer'
 import Image from 'next/image'
+import Link from 'next/link'
 import { format, isWithinInterval, eachDayOfInterval, isBefore, isAfter, isEqual } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { DateRange } from 'react-day-picker'
@@ -383,17 +384,19 @@ export default function ListingDetailPage() {
                 <h1 className="text-3xl font-bold text-foreground mb-2">{listing.title}</h1>
                 <div className="flex items-center gap-4 mb-4">
                   <div className="flex items-center gap-1">
-                    <StarRating
-                      rating={listing.rating || 0}
-                      onRatingChange={() => {}}
-                      readonly={true}
-                      interactive={false}
-                      size="sm"
-                    />
-                    <span className="font-medium ml-2">
-                      {listing.rating ? listing.rating.toFixed(1) : 'New'}
-                      {listing.review_count ? ` (${listing.review_count})` : ''}
-                    </span>
+                    <Link href={`/profile/${listing.owner_id}`} className="flex items-center">
+                      <StarRating
+                        rating={listing.rating || 0}
+                        onRatingChange={() => {}}
+                        readonly={true}
+                        interactive={false}
+                        size="sm"
+                      />
+                      <span className="font-medium ml-2">
+                        {listing.rating ? listing.rating.toFixed(1) : 'New'}
+                        {listing.review_count ? ` (${listing.review_count})` : ''}
+                      </span>
+                    </Link>
                   </div>
                   <div className="flex items-center gap-1 text-muted-foreground">
                     <MapPinIcon className="h-5 w-5" />
@@ -455,14 +458,18 @@ export default function ListingDetailPage() {
                             </Avatar>
                             <div className="flex-1">
                               <div className="flex items-center justify-between">
-                                <h4 className="font-semibold">{review.user.full_name}</h4>
-                                <StarRating
-                                  rating={review.rating}
-                                  onRatingChange={() => {}}
-                                  readonly={true}
-                                  interactive={false}
-                                  size="sm"
-                                />
+                                <Link href={`/profile/${review.user_id}`} className="font-semibold text-primary hover:underline">
+                                  {review.user.full_name}
+                                </Link>
+                                <Link href={`/profile/${review.user_id}`} className="flex items-center">
+                                  <StarRating
+                                    rating={review.rating}
+                                    onRatingChange={() => {}}
+                                    readonly={true}
+                                    interactive={false}
+                                    size="sm"
+                                  />
+                                </Link>
                               </div>
                               <p className="text-muted-foreground text-sm mt-1">
                                 {format(new Date(review.created_at), 'MMM d, yyyy', { locale: fr })}
@@ -513,19 +520,23 @@ export default function ListingDetailPage() {
                           </AvatarFallback>
                         )}
                       </Avatar>
-                      <h3 className="text-xl font-semibold">{owner.full_name}</h3>
+                      <Link href={`/profile/${owner.id}`} className="text-xl font-semibold text-primary hover:underline">
+                        {owner.full_name}
+                      </Link>
 
                       <div className="flex items-center gap-1 my-2">
-                        <StarRating
-                          rating={owner.rating || 0}
-                          onRatingChange={() => {}}
-                          readonly={true}
-                          interactive={false}
-                          size="sm"
-                        />
-                        <span className="ml-1 text-sm">
-                          {owner.rating ? owner.rating.toFixed(1) : 'New'} ({owner.review_count || 0})
-                        </span>
+                        <Link href={`/profile/${owner.id}`} className="flex items-center">
+                          <StarRating
+                            rating={owner.rating || 0}
+                            onRatingChange={() => {}}
+                            readonly={true}
+                            interactive={false}
+                            size="sm"
+                          />
+                          <span className="ml-1 text-sm">
+                            {owner.rating ? owner.rating.toFixed(1) : 'New'} ({owner.review_count || 0})
+                          </span>
+                        </Link>
                       </div>
 
                       <div className="flex flex-wrap justify-center gap-4 my-4">

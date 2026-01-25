@@ -12,7 +12,6 @@ const _geistMono = Geist_Mono({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: 'DZ-Rentit | Rent Something, Save Your Money',
   description: 'Peer-to-peer rental marketplace in Algeria. Rent cameras, projectors, and more from trusted community members.',
-  generator: 'v0.app',
   icons: {
     icon: [
       {
@@ -28,7 +27,7 @@ export const metadata: Metadata = {
         type: 'image/svg+xml',
       },
     ],
-    apple: '/apple-icon.png',
+    apple: '/apple-icon.svg',
   },
 }
 

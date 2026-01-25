@@ -23,7 +23,7 @@ export async function PUT(
       );
     }
     const body = await request.json()
-    const { full_name, email, phone, address, bio } = body
+    const { full_name, email, phone, address, bio, avatar_url } = body
 
     // Initialize Supabase client
     const supabase = createClient(
@@ -38,6 +38,7 @@ export async function PUT(
     if (phone !== undefined && phone !== null) updateObject.phone = phone
     if (address !== undefined && address !== null) updateObject.address = address
     if (bio !== undefined && bio !== null) updateObject.bio = bio
+    if (avatar_url !== undefined && avatar_url !== null) updateObject.avatar_url = avatar_url
     updateObject.updated_at = new Date().toISOString()
 
     // Update user profile in the database

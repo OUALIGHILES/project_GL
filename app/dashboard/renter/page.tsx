@@ -64,7 +64,7 @@ export default function RenterDashboard() {
           completedRentals: completed,
         })
       } catch (err) {
-        console.log('[v0] Error fetching dashboard data:', err)
+        console.error('Error fetching dashboard data:', err)
       } finally {
         setIsLoadingData(false)
       }
@@ -91,7 +91,7 @@ export default function RenterDashboard() {
         )
       }
     } catch (err) {
-      console.log('[v0] Error canceling reservation:', err)
+      console.error('Error canceling reservation:', err)
     }
   }
 

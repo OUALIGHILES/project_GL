@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
     const minPrice = searchParams.get('minPrice')
     const maxPrice = searchParams.get('maxPrice')
     const userId = searchParams.get('userId') // Add userId parameter
+    const searchQuery = searchParams.get('q') // Add search query parameter
     const limit = searchParams.get('limit') || '10'
     const offset = searchParams.get('offset') || '0'
 
@@ -45,8 +46,21 @@ export async function GET(request: NextRequest) {
         deposit_amount,
         category_id,
         created_at,
-        updated_at
-      `)
+        updated_at,
+        users (
+          id,
+          name,
+          avatar_url
+        ),
+        listing_images (
+          id,
+          url,
+          order
+        ),
+        categories (
+          name
+        )
+      `, { count: 'exact' })
 
     // If category is provided as a name, we need to get the corresponding UUID
     if (category) {
@@ -106,11 +120,17 @@ export async function GET(request: NextRequest) {
       query = query.eq('owner_id', userId)
     }
 
+    // Add search functionality if searchQuery is provided
+    if (searchQuery) {
+      // Search in both title and description
+      query = query.or(`title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`) // Case-insensitive search in title and description
+    }
+
     // Parse pagination parameters safely
     const parsedOffset = Math.max(0, parseInt(offset) || 0)
     const parsedLimit = Math.min(100, Math.max(1, parseInt(limit) || 10)) // Limit to 1-100 range
 
-    const { data: listings, error, count } = await query
+    const { data: rawListings, error, count } = await query
       .range(parsedOffset, parsedOffset + parsedLimit - 1)
       .order('created_at', { ascending: false })
 
@@ -119,8 +139,24 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 400 })
     }
 
+    // Format the listings to match what the frontend expects
+    const formattedListings = rawListings?.map(listing => ({
+      id: listing.id,
+      title: listing.title,
+      price_per_day: listing.price_per_day,
+      category_id: listing.category_id,
+      owner_id: listing.owner_id,
+      users: listing.users,
+      listing_images: listing.listing_images,
+      reservations: [], // Reservations will be added if needed
+      // For search page compatibility
+      images: listing.listing_images?.map((img: any) => img.url) || [],
+      reviews: [], // Reviews will be handled separately if needed
+      category: listing.categories?.name || ''
+    })) || []
+
     return NextResponse.json({
-      listings: listings || [],
+      listings: formattedListings,
       total: count || 0,
     })
   } catch (err) {
