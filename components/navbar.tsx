@@ -4,10 +4,17 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession } from '@/hooks/use-session'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu'
 
 export function Navbar() {
   const router = useRouter()
-  const { user } = useSession()
+  const { user, isLoading: sessionLoading } = useSession()
 
   return (
     <nav className="sticky top-0 z-40 border-b border-border bg-background">
@@ -35,26 +42,57 @@ export function Navbar() {
             <Link href="#about" className="text-foreground hover:text-primary text-sm font-medium">
               About Us
             </Link>
+            {!sessionLoading && user && (
+              <Link href="/mylistings" className="text-foreground hover:text-primary text-sm font-medium">
+                My Listings
+              </Link>
+            )}
           </div>
 
           {/* Right Section */}
           <div className="flex items-center gap-4">
-            {user ? (
+            {sessionLoading ? (
+              // Show skeleton/loading state while session is loading
+              <div className="flex items-center gap-2">
+                <div className="w-16 h-8 bg-muted rounded-md animate-pulse"></div>
+                <div className="w-16 h-8 bg-muted rounded-md animate-pulse"></div>
+              </div>
+            ) : user ? (
               <>
                 <Link href="/dashboard">
                   <Button variant="default" size="sm">
                     Dashboard
                   </Button>
                 </Link>
-                <button
-                  onClick={() => {
-                    fetch('/api/auth/logout', { method: 'POST' })
-                    router.push('/')
-                  }}
-                  className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold"
-                >
-                  {user.name?.[0] || 'U'}
-                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold cursor-pointer hover:opacity-90 transition-opacity"
+                    >
+                      {user.full_name?.[0] || user.email?.[0] || 'U'}
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem onSelect={() => router.push('/dashboard')}>
+                      Dashboard
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => router.push('/profile')}>
+                      Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => router.push('/settings')}>
+                      Settings
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onSelect={async () => {
+                        await fetch('/api/auth/logout', { method: 'POST' })
+                        router.push('/')
+                      }}
+                    >
+                      Log out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </>
             ) : (
               <>

@@ -1,401 +1,575 @@
 'use client'
 
-import React from "react"
-
-import Link from 'next/link'
-import Image from 'next/image'
-import { Button } from '@/components/ui/button'
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import React, { useState, useEffect } from 'react'
+import { useParams, useRouter } from 'next/navigation'
 import { useSession } from '@/hooks/use-session'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import {
+  StarIcon,
+  MapPinIcon,
+  CalendarIcon,
+  UserIcon,
+  MessageCircleIcon,
+  ClockIcon,
+  CheckCheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon
+} from 'lucide-react'
 import { Navbar } from '@/components/navbar'
 import { Footer } from '@/components/footer'
-import { ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react'
-import { calculatePricing } from '@/lib/pricing'
+import Image from 'next/image'
+import { format } from 'date-fns'
+import { fr } from 'date-fns/locale'
+import { DateRange } from 'react-day-picker'
+import { Calendar } from '@/components/ui/calendar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import LoginRegisterModal from '@/components/LoginRegisterModal'
 
 interface Listing {
   id: string
   title: string
-  description?: string
+  description: string
+  category_id: string
   price_per_day: number
-  deposit_amount?: number
-  owner_id: string
-  users?: {
-    id: string
-    name: string
-    avatar_url: string | null
-  }
-  listing_images?: Array<{
-    url: string
-    order: number
-  }>
-  reservations?: Array<{
-    id: string
-    status: string
-  }>
+  deposit_amount: number
+  address: string
+  city: string
+  country: string
+  images: string[]
+  owner_id?: string
+  created_at?: string
+  updated_at?: string
+  rating?: number
+  review_count?: number
+  condition?: string
+  rental_notes?: string
 }
 
-export default function ListingDetailPage({ params }: { params: Promise<{ id: string }> }) {
+interface User {
+  id: string
+  full_name: string
+  email: string
+  phone?: string
+  address?: string
+  bio?: string
+  avatar_url?: string
+  user_type?: string
+  created_at?: string
+  updated_at?: string
+  rating?: number
+  response_time?: string
+  is_verified?: boolean
+}
+
+interface Review {
+  id: string
+  user_id: string
+  listing_id: string
+  rating: number
+  comment: string
+  created_at: string
+  user: {
+    full_name: string
+    avatar_url?: string
+  }
+}
+
+export default function ListingDetailPage() {
+  const params = useParams<{ id: string }>()
   const router = useRouter()
-  const { user } = useSession()
+  const { user, isLoading: sessionLoading } = useSession()
   const [listing, setListing] = useState<Listing | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [selectedStartDate, setSelectedStartDate] = useState('')
-  const [selectedEndDate, setSelectedEndDate] = useState('')
-  const [insuranceOption, setInsuranceOption] = useState(false)
-  const [isBooking, setIsBooking] = useState(false)
-  const [error, setError] = useState('')
-  const [currentImageIndex, setCurrentImageIndex] = useState(0)
-  const [id, setId] = useState<string | null>(null)
+  const [owner, setOwner] = useState<User | null>(null)
+  const [reviews, setReviews] = useState<Review[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0)
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: undefined,
+    to: undefined
+  })
+  const [showAllReviews, setShowAllReviews] = useState(false)
+  const [showAuthModal, setShowAuthModal] = useState(false)
+  const [authAction, setAuthAction] = useState<'rent' | 'contact' | 'review' | null>(null)
 
   useEffect(() => {
-    params.then(({ id: paramId }) => {
-      setId(paramId)
-      fetchListing(paramId)
-    })
-  }, [params])
+    const fetchListing = async () => {
+      try {
+        setLoading(true)
+        const response = await fetch(`/api/listings/${params.id}`)
 
-  const fetchListing = async (listingId: string) => {
-    try {
-      setIsLoading(true)
-      const response = await fetch(`/api/listings/${listingId}`)
-      const data = await response.json()
-      setListing(data.listing)
-    } catch (err) {
-      setError('Failed to load listing')
-    } finally {
-      setIsLoading(false)
-    }
-  }
+        if (!response.ok) {
+          throw new Error('Failed to fetch listing')
+        }
 
-  const handleBooking = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError('')
+        const data = await response.json()
+        const listingData = data.listing || data;
+        setListing(listingData)
 
-    if (!user) {
-      router.push('/auth/login')
-      return
-    }
+        // Fetch owner info
+        if (listingData && listingData.owner_id) {
+          const ownerResponse = await fetch(`/api/users/${listingData.owner_id}`)
+          if (ownerResponse.ok) {
+            const ownerData = await ownerResponse.json()
+            setOwner(ownerData.user || ownerData)
+          }
+        }
 
-    if (!selectedStartDate || !selectedEndDate) {
-      setError('Please select both start and end dates')
-      return
-    }
-
-    if (!listing) return
-
-    try {
-      setIsBooking(true)
-      const days = Math.ceil((new Date(selectedEndDate).getTime() - new Date(selectedStartDate).getTime()) / (1000 * 60 * 60 * 24))
-      
-      const response = await fetch('/api/reservations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          listing_id: listing.id,
-          renter_id: user.id,
-          start_date: selectedStartDate,
-          end_date: selectedEndDate,
-          daily_price: listing.price_per_day,
-          number_of_days: days,
-          insurance_option: insuranceOption,
-        }),
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to create reservation')
+        // Fetch reviews
+        const reviewsResponse = await fetch(`/api/reviews/listing/${params.id}`)
+        if (reviewsResponse.ok) {
+          const reviewsData = await reviewsResponse.json()
+          setReviews(reviewsData.reviews || reviewsData)
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An error occurred')
+      } finally {
+        setLoading(false)
       }
-
-      const data = await response.json()
-      router.push(`/checkout/${data.reservation.id}`)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create reservation')
-    } finally {
-      setIsBooking(false)
     }
+
+    if (params.id) {
+      fetchListing()
+    }
+  }, [params.id])
+
+  const handleRent = () => {
+    if (!user) {
+      setAuthAction('rent');
+      setShowAuthModal(true);
+      return;
+    }
+
+    // Navigate to checkout page
+    router.push(`/checkout/${params.id}`)
   }
 
-  const days = selectedStartDate && selectedEndDate
-    ? Math.ceil((new Date(selectedEndDate).getTime() - new Date(selectedStartDate).getTime()) / (1000 * 60 * 60 * 24))
-    : 1
+  const handleContactOwner = () => {
+    if (!user) {
+      setAuthAction('contact');
+      setShowAuthModal(true);
+      return;
+    }
 
-  const { basePrice, discountPercent, discountAmount, insurance, tax, total } = calculatePricing(
-    listing?.price_per_day || 0,
-    days,
-    insuranceOption
-  )
+    // Navigate to messaging page
+    router.push(`/messages/new?recipient=${owner?.id}`)
+  }
 
-  if (isLoading) {
+  const handleReview = () => {
+    if (!user) {
+      setAuthAction('review');
+      setShowAuthModal(true);
+      return;
+    }
+
+    // Navigate to review page
+    router.push(`/review/${params.id}`)
+  }
+
+  const handleImageSelect = (index: number) => {
+    setSelectedImageIndex(index)
+  }
+
+  const handlePrevImage = () => {
+    setSelectedImageIndex(prev => (prev === 0 ? (listing?.images.length || 1) - 1 : prev - 1))
+  }
+
+  const handleNextImage = () => {
+    setSelectedImageIndex(prev => (prev === (listing?.images.length || 1) - 1 ? 0 : prev + 1))
+  }
+
+  const handleAuthSuccess = () => {
+    setShowAuthModal(false);
+
+    // Perform the action that was originally intended
+    if (authAction === 'rent') {
+      router.push(`/checkout/${params.id}`);
+    } else if (authAction === 'contact' && owner?.id) {
+      router.push(`/messages/new?recipient=${owner.id}`);
+    } else if (authAction === 'review') {
+      router.push(`/review/${params.id}`);
+    }
+  };
+
+  const displayedReviews = showAllReviews ? reviews : reviews.slice(0, 3)
+
+  if (loading) {
     return (
       <>
         <Navbar />
         <div className="min-h-screen flex items-center justify-center">
-          <p className="text-muted-foreground">Loading listing...</p>
+          <p>Loading listing...</p>
         </div>
         <Footer />
       </>
     )
   }
 
-  if (!listing) {
+  if (error || !listing) {
     return (
       <>
         <Navbar />
-        <div className="min-h-screen flex items-center justify-center">
-          <p className="text-muted-foreground">Listing not found</p>
+        <div className="min-h-screen flex flex-col items-center justify-center p-4">
+          <h1 className="text-2xl font-bold text-red-500 mb-4">Error Loading Listing</h1>
+          <p className="text-gray-600 mb-6">{error || 'Listing not found'}</p>
+          <Button onClick={() => router.back()}>Go Back</Button>
         </div>
         <Footer />
       </>
     )
   }
-
-  const images = listing.listing_images || []
 
   return (
     <>
       <Navbar />
-      <main className="min-h-screen bg-background py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
-              {error}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Left Column - Images and Details */}
-            <div className="lg:col-span-2">
-              {/* Main Image */}
-              <div className="relative w-full h-80 bg-muted rounded-lg overflow-hidden mb-4">
-                {images.length > 0 ? (
-                  <>
+      <main className="min-h-screen bg-background">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="flex flex-col lg:flex-row gap-8">
+            {/* Left Side - Item Details */}
+            <div className="lg:w-2/3">
+              {/* Image Gallery */}
+              <div className="mb-8">
+                {/* Main Image */}
+                <div className="relative aspect-video bg-muted rounded-xl overflow-hidden mb-4">
+                  {listing.images && listing.images.length > 0 ? (
                     <Image
-                      src={images[currentImageIndex]?.url || '/placeholder.svg'}
+                      src={listing.images[selectedImageIndex]}
                       alt={listing.title}
                       fill
                       className="object-cover"
                     />
-                    {images.length > 1 && (
-                      <>
-                        <button
-                          onClick={() => setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length)}
-                          className="absolute left-4 top-1/2 transform -translate-y-1/2 w-10 h-10 bg-primary/80 hover:bg-primary rounded-full flex items-center justify-center text-primary-foreground"
-                        >
-                          <ChevronLeft size={20} />
-                        </button>
-                        <button
-                          onClick={() => setCurrentImageIndex((prev) => (prev + 1) % images.length)}
-                          className="absolute right-4 top-1/2 transform -translate-y-1/2 w-10 h-10 bg-primary/80 hover:bg-primary rounded-full flex items-center justify-center text-primary-foreground"
-                        >
-                          <ChevronRight size={20} />
-                        </button>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <span className="text-muted-foreground">No image available</span>
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                      <span className="text-gray-500">No image available</span>
+                    </div>
+                  )}
+
+                  {/* Navigation Arrows */}
+                  {listing.images && listing.images.length > 1 && (
+                    <>
+                      <button
+                        onClick={handlePrevImage}
+                        className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white rounded-full p-2 shadow-md transition-all"
+                        aria-label="Previous image"
+                      >
+                        <ChevronLeftIcon className="h-5 w-5 text-gray-800" />
+                      </button>
+                      <button
+                        onClick={handleNextImage}
+                        className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white rounded-full p-2 shadow-md transition-all"
+                        aria-label="Next image"
+                      >
+                        <ChevronRightIcon className="h-5 w-5 text-gray-800" />
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* Thumbnails */}
+                {listing.images && listing.images.length > 1 && (
+                  <div className="flex gap-2 overflow-x-auto pb-2">
+                    {listing.images.map((image, index) => (
+                      <button
+                        key={index}
+                        onClick={() => handleImageSelect(index)}
+                        className={`flex-shrink-0 w-20 h-20 rounded-md overflow-hidden border-2 ${
+                          selectedImageIndex === index ? 'border-primary' : 'border-transparent'
+                        }`}
+                        aria-label={`View image ${index + 1}`}
+                      >
+                        <Image
+                          src={image}
+                          alt={`${listing.title} thumbnail ${index + 1}`}
+                          width={80}
+                          height={80}
+                          className="object-cover"
+                        />
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
 
-              {/* Thumbnail Gallery */}
-              {images.length > 1 && (
-                <div className="flex gap-2 mb-8 overflow-x-auto">
-                  {images.map((img, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setCurrentImageIndex(idx)}
-                      className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-colors ${
-                        idx === currentImageIndex ? 'border-primary' : 'border-border'
-                      }`}
-                    >
-                      <Image
-                        src={img.url || "/placeholder.svg"}
-                        alt={`Thumbnail ${idx}`}
-                        width={80}
-                        height={80}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
+              {/* Item Title and Price */}
+              <div className="mb-6">
+                <h1 className="text-3xl font-bold text-foreground mb-2">{listing.title}</h1>
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="flex items-center gap-1">
+                    <StarIcon className="h-5 w-5 text-yellow-500 fill-current" />
+                    <span className="font-medium">
+                      {listing.rating ? listing.rating.toFixed(1) : 'New'}
+                      {listing.review_count ? ` (${listing.review_count})` : ''}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 text-muted-foreground">
+                    <MapPinIcon className="h-5 w-5" />
+                    <span>{listing.city || 'N/A'}, {listing.country || 'N/A'}</span>
+                  </div>
                 </div>
-              )}
-
-              {/* Description */}
-              <div className="mb-8">
-                <h2 className="text-2xl font-bold text-foreground mb-4">Description</h2>
-                <p className="text-foreground text-base leading-relaxed">
-                  {listing.description || 'No description available'}
-                </p>
+                <div className="text-3xl font-bold text-primary">
+                  {listing.price_per_day || 0} DA <span className="text-base font-normal text-muted-foreground">/ day</span>
+                </div>
               </div>
 
-              {/* Reviews Section */}
-              <div className="mb-8">
-                <h2 className="text-2xl font-bold text-foreground mb-4">Reviews</h2>
-                <div className="space-y-4">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="border-b border-border pb-4">
-                      <div className="flex items-center gap-3 mb-4">
-                        {[...Array(5)].map((_, j) => (
-                          <span key={j} className="text-yellow-500">★</span>
-                        ))}
-                      </div>
-                      <p className="text-sm text-muted-foreground mb-1">1 month ago</p>
-                      <p className="text-foreground">Very helpful and has good durability set</p>
-                    </div>
-                  ))}
-                </div>
-                <Button variant="outline" className="mt-4 bg-transparent">
-                  Show more
-                </Button>
-              </div>
-            </div>
+              {/* Description Section */}
+              <Card className="mb-8">
+                <CardHeader>
+                  <CardTitle>Description</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground mb-4">{listing.description}</p>
 
-            {/* Right Column - Booking Card */}
-            <div className="lg:col-span-1">
-              {/* Owner Card */}
-              <div className="border border-border rounded-lg p-6 mb-6">
-                <div className="flex items-center gap-3 mb-4">
-                  {listing.users?.avatar_url ? (
-                    <Image
-                      src={listing.users.avatar_url || "/placeholder.svg"}
-                      alt={listing.users.name}
-                      width={56}
-                      height={56}
-                      className="w-14 h-14 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-14 h-14 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">
-                      {listing.users?.name?.[0] || 'O'}
+                  {listing.condition && (
+                    <div className="mb-4">
+                      <h4 className="font-semibold mb-2">Condition:</h4>
+                      <p className="text-muted-foreground">{listing.condition}</p>
                     </div>
                   )}
-                  <div>
-                    <h3 className="font-semibold text-foreground">{listing.users?.name || 'Unknown'}</h3>
-                    <div className="flex items-center gap-1">
-                      {[...Array(5)].map((_, i) => (
-                        <span key={i} className="text-yellow-500 text-sm">★</span>
+
+                  {listing.rental_notes && (
+                    <div>
+                      <h4 className="font-semibold mb-2">Rental Notes:</h4>
+                      <p className="text-muted-foreground">{listing.rental_notes}</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Reviews Section */}
+              <Card className="mb-8">
+                <CardHeader>
+                  <CardTitle>Reviews</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {reviews.length > 0 ? (
+                    <div className="space-y-6">
+                      {displayedReviews.map((review) => (
+                        <div key={review.id} className="border-b border-border pb-6 last:border-0 last:pb-0">
+                          <div className="flex items-start gap-4">
+                            <Avatar className="h-10 w-10">
+                              {review.user.avatar_url ? (
+                                <AvatarImage src={review.user.avatar_url} alt={review.user.full_name} />
+                              ) : (
+                                <AvatarFallback>
+                                  {review.user.full_name
+                                    .split(' ')
+                                    .map(n => n[0])
+                                    .join('')
+                                    .toUpperCase()}
+                                </AvatarFallback>
+                              )}
+                            </Avatar>
+                            <div className="flex-1">
+                              <div className="flex items-center justify-between">
+                                <h4 className="font-semibold">{review.user.full_name}</h4>
+                                <div className="flex items-center gap-1">
+                                  {[...Array(5)].map((_, i) => (
+                                    <StarIcon
+                                      key={i}
+                                      className={`h-4 w-4 ${
+                                        i < review.rating ? 'text-yellow-500 fill-current' : 'text-muted-foreground'
+                                      }`}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                              <p className="text-muted-foreground text-sm mt-1">
+                                {format(new Date(review.created_at), 'MMM d, yyyy', { locale: fr })}
+                              </p>
+                              <p className="mt-2">{review.comment}</p>
+                            </div>
+                          </div>
+                        </div>
                       ))}
-                    </div>
-                  </div>
-                </div>
-                <div className="space-y-2 text-sm text-muted-foreground mb-4">
-                  <p>✓ Verified</p>
-                  <p>✓ Responds usually within 1h</p>
-                  <p>✓ Location: Algiers</p>
-                </div>
-                <Button variant="outline" className="w-full gap-2 bg-transparent">
-                  <MessageCircle size={16} />
-                  Contact
-                </Button>
-              </div>
 
-              {/* Booking Card */}
-              <div className="border border-border rounded-lg p-6 bg-white sticky top-20">
-                <h3 className="text-xl font-bold text-foreground mb-4">{listing.price_per_day}DA / day</h3>
-
-                <form onSubmit={handleBooking} className="space-y-4">
-                  {/* Date Selection */}
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">Rental Period</label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-xs text-muted-foreground mb-1">From</label>
-                        <input
-                          type="date"
-                          value={selectedStartDate}
-                          onChange={(e) => setSelectedStartDate(e.target.value)}
-                          className="w-full px-3 py-2 border border-border rounded-lg text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-muted-foreground mb-1">To</label>
-                        <input
-                          type="date"
-                          value={selectedEndDate}
-                          onChange={(e) => setSelectedEndDate(e.target.value)}
-                          className="w-full px-3 py-2 border border-border rounded-lg text-sm"
-                        />
-                      </div>
+                      {reviews.length > 3 && (
+                        <Button
+                          variant="outline"
+                          className="w-full mt-4"
+                          onClick={() => setShowAllReviews(!showAllReviews)}
+                        >
+                          {showAllReviews ? 'Show Less' : `Show All ${reviews.length} Reviews`}
+                        </Button>
+                      )}
                     </div>
-                  </div>
+                  ) : (
+                    <p className="text-muted-foreground">No reviews yet. Be the first to review this item!</p>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
 
-                  {/* Insurance */}
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="insurance"
-                      checked={insuranceOption}
-                      onChange={(e) => setInsuranceOption(e.target.checked)}
-                      className="w-4 h-4"
-                    />
-                    <label htmlFor="insurance" className="text-sm text-foreground cursor-pointer">
-                      Add insurance protection
-                    </label>
-                  </div>
+            {/* Right Side - Owner Info and Booking */}
+            <div className="lg:w-1/3 space-y-6">
+              {/* Owner Profile Card */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Host Information</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {owner ? (
+                    <div className="flex flex-col items-center text-center">
+                      <Avatar className="h-20 w-20 mb-4">
+                        {owner.avatar_url ? (
+                          <AvatarImage src={owner.avatar_url} alt={owner.full_name} />
+                        ) : (
+                          <AvatarFallback>
+                            {owner.full_name
+                              .split(' ')
+                              .map(n => n[0])
+                              .join('')
+                              .toUpperCase()}
+                          </AvatarFallback>
+                        )}
+                      </Avatar>
+                      <h3 className="text-xl font-semibold">{owner.full_name}</h3>
 
-                  {/* Pricing Breakdown */}
-                  <div className="border-t border-border pt-4 space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Rental ({days} days)</span>
-                      <span className="text-foreground font-medium">{basePrice}DA</span>
-                    </div>
-                    {discountPercent > 0 && (
-                      <div className="flex justify-between text-green-600">
-                        <span>Discount ({discountPercent}%)</span>
-                        <span>-{discountAmount}DA</span>
+                      <div className="flex items-center gap-1 my-2">
+                        {[...Array(5)].map((_, i) => (
+                          <StarIcon
+                            key={i}
+                            className={`h-4 w-4 ${
+                              i < (owner.rating || 0) ? 'text-yellow-500 fill-current' : 'text-muted-foreground'
+                            }`}
+                          />
+                        ))}
+                        <span className="ml-1 text-sm">
+                          {owner.rating ? owner.rating.toFixed(1) : 'New'} ({owner.review_count || 0})
+                        </span>
                       </div>
-                    )}
-                    {insuranceOption && (
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Insurance</span>
-                        <span className="text-foreground">{insurance}DA</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Tax</span>
-                      <span className="text-foreground">{tax}DA</span>
-                    </div>
-                    <div className="border-t border-border pt-2 flex justify-between">
-                      <span className="font-bold text-foreground">Total</span>
-                      <span className="font-bold text-lg text-primary">{total}DA</span>
-                    </div>
-                  </div>
 
-                  {/* Pricing Tiers */}
-                  <div className="bg-muted rounded-lg p-3 space-y-2">
-                    <p className="text-xs font-medium text-foreground">Prices for all periods:</p>
-                    <div className="grid grid-cols-3 gap-2 text-xs">
-                      <div className="border border-border rounded px-2 py-1 text-center">
-                        <p className="font-medium">1 day</p>
-                        <p className="text-muted-foreground">{listing.price_per_day}DA</p>
-                      </div>
-                      <div className="border border-primary rounded px-2 py-1 text-center bg-primary/5">
-                        <p className="font-medium">7-30 days</p>
-                        <p className="text-green-600">-5%</p>
-                      </div>
-                      <div className="border border-primary rounded px-2 py-1 text-center bg-primary/5">
-                        <p className="font-medium">&gt;30 days</p>
-                        <p className="text-green-600">-15%</p>
-                      </div>
-                    </div>
-                  </div>
+                      <div className="flex flex-wrap justify-center gap-4 my-4">
+                        {owner.is_verified && (
+                          <div className="flex items-center gap-1 text-green-600">
+                            <CheckCheckIcon className="h-4 w-4" />
+                            <span className="text-sm">Verified</span>
+                          </div>
+                        )}
 
-                  <Button 
-                    type="submit" 
-                    disabled={isBooking || !selectedStartDate || !selectedEndDate}
+                        {owner.response_time && (
+                          <div className="flex items-center gap-1">
+                            <ClockIcon className="h-4 w-4 text-muted-foreground" />
+                            <span className="text-sm">{owner.response_time}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1 text-muted-foreground mb-4">
+                        <MapPinIcon className="h-4 w-4" />
+                        <span className="text-sm">{owner.address || `${listing.city}, ${listing.country}`}</span>
+                      </div>
+
+                      <Button
+                        className="w-full"
+                        onClick={handleContactOwner}
+                      >
+                        <MessageCircleIcon className="h-4 w-4 mr-2" />
+                        Contact Host
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground">Owner information not available</p>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Calendar and Booking */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Select Dates</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Calendar
+                    mode="range"
+                    selected={dateRange}
+                    onSelect={setDateRange}
                     className="w-full"
+                  />
+
+                  {dateRange?.from && dateRange?.to && (
+                    <div className="mt-4 p-4 bg-muted rounded-lg">
+                      <div className="flex justify-between">
+                        <span>From:</span>
+                        <span>{format(dateRange.from, 'MMM d, yyyy')}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>To:</span>
+                        <span>{format(dateRange.to, 'MMM d, yyyy')}</span>
+                      </div>
+                      <div className="flex justify-between font-semibold mt-2 pt-2 border-t border-border">
+                        <span>Total Days:</span>
+                        <span>
+                          {Math.ceil(
+                            (dateRange.to.getTime() - dateRange.from.getTime()) / (1000 * 60 * 60 * 24)
+                          ) + 1}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <Button
+                    className="w-full mt-6"
+                    disabled={!dateRange?.from || !dateRange?.to}
+                    onClick={handleRent}
                   >
-                    {isBooking ? 'Processing...' : 'Send'}
+                    Send Request
                   </Button>
-                </form>
-              </div>
+                </CardContent>
+              </Card>
+
+              {/* Pricing Cards */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Pricing Options</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="p-4 border rounded-lg bg-background">
+                      <div className="flex justify-between items-center">
+                        <span>1 Day</span>
+                        <span>No discount</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {listing.price_per_day} DA per day
+                      </p>
+                    </div>
+
+                    <div className="p-4 border rounded-lg bg-background">
+                      <div className="flex justify-between items-center">
+                        <span>7-30 Days</span>
+                        <Badge variant="secondary">10% discount</Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {(listing.price_per_day * 0.9).toFixed(0)} DA per day
+                      </p>
+                    </div>
+
+                    <div className="p-4 border rounded-lg bg-background">
+                      <div className="flex justify-between items-center">
+                        <span>30+ Days</span>
+                        <Badge variant="secondary">20% discount</Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {(listing.price_per_day * 0.8).toFixed(0)} DA per day
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </div>
       </main>
       <Footer />
+
+      {/* Authentication Modal */}
+      <LoginRegisterModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onLoginSuccess={handleAuthSuccess}
+      />
     </>
   )
 }

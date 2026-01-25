@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { mutate } from 'swr'
 
 export default function SignupPage() {
   const router = useRouter()

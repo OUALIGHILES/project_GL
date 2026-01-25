@@ -1,10 +1,16 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+async function getSupabaseClient() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error('Missing Supabase environment variables')
+  }
+
+  return createClient(supabaseUrl, serviceRoleKey)
+}
 
 // Get single reservation
 export async function GET(
@@ -12,17 +18,53 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const userId = request.cookies.get('user_id')?.value
-    const { id } = await params
+    // Get the session tokens from cookies
+    const cookieStore = request.cookies
+    const accessToken = cookieStore.get('sb-access-token')?.value
 
-    if (!userId) {
+    if (!accessToken) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
       )
     }
 
-    const { data: reservation, error } = await supabase
+    // Create a Supabase client with the access token
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        global: {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        },
+      }
+    )
+
+    // Get the user session
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser()
+
+    if (userError || !user) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      )
+    }
+
+    const userId = user.id
+    const { id } = await params
+
+    // Create a Supabase client with service role key for full access
+    const serviceRoleSupabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
+
+    const { data: reservation, error } = await serviceRoleSupabase
       .from('reservations')
       .select(`
         *,
@@ -41,7 +83,7 @@ export async function GET(
 
     // Verify access (user is renter or owner of item)
     const isRenter = reservation.renter_id === userId
-    const { data: listingOwner } = await supabase
+    const { data: listingOwner } = await serviceRoleSupabase
       .from('listings')
       .select('owner_id')
       .eq('id', reservation.listing_id)
@@ -56,7 +98,14 @@ export async function GET(
       )
     }
 
-    return NextResponse.json({ reservation })
+    // Map the database field names to the expected frontend field names
+    const mappedReservation = {
+      ...reservation,
+      rental_start_date: reservation.start_date,
+      rental_end_date: reservation.end_date
+    };
+
+    return NextResponse.json({ reservation: mappedReservation })
   } catch (err) {
     return NextResponse.json(
       { error: 'Failed to fetch reservation' },
@@ -71,35 +120,76 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const userId = request.cookies.get('user_id')?.value
-    const { id } = await params
+    // Get the session tokens from cookies
+    const cookieStore = request.cookies
+    const accessToken = cookieStore.get('sb-access-token')?.value
 
-    if (!userId) {
+    if (!accessToken) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
       )
     }
 
+    // Create a Supabase client with the access token
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        global: {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        },
+      }
+    )
+
+    // Get the user session
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser()
+
+    if (userError || !user) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      )
+    }
+
+    const userId = user.id
+    const { id } = await params
+
     const body = await request.json()
     const { status } = body
 
+    // Create a Supabase client with service role key for full access
+    const serviceRoleSupabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
+
     // Get reservation
-    const { data: reservation } = await supabase
+    const { data: reservation, error: reservationError } = await serviceRoleSupabase
       .from('reservations')
       .select('renter_id, listing_id, status')
       .eq('id', id)
       .single()
 
-    if (!reservation) {
-      return NextResponse.json(
-        { error: 'Reservation not found' },
-        { status: 404 }
-      )
+    if (reservationError) {
+      console.error('Reservation fetch error:', reservationError);
+      // If the error is due to no rows found, return 404
+      if (reservationError.code === 'PGRST116' || reservationError.message.includes('0 rows')) {
+        return NextResponse.json(
+          { error: 'Reservation not found' },
+          { status: 404 }
+        )
+      }
+      return NextResponse.json({ error: reservationError.message }, { status: 400 })
     }
 
     // Verify authorization - only owner can approve/reject
-    const { data: listing } = await supabase
+    const { data: listing } = await serviceRoleSupabase
       .from('listings')
       .select('owner_id')
       .eq('id', reservation.listing_id)
@@ -128,7 +218,7 @@ export async function PUT(
       )
     }
 
-    const { data: updatedReservation, error } = await supabase
+    const { data: updatedReservation, error } = await serviceRoleSupabase
       .from('reservations')
       .update({
         status,
@@ -139,10 +229,25 @@ export async function PUT(
       .single()
 
     if (error) {
+      console.error('Reservation update error:', error);
+      // If the error is due to no rows found, return 404
+      if (error.code === 'PGRST116' || error.message.includes('0 rows')) {
+        return NextResponse.json(
+          { error: 'Reservation not found' },
+          { status: 404 }
+        )
+      }
       return NextResponse.json({ error: error.message }, { status: 400 })
     }
 
-    return NextResponse.json({ reservation: updatedReservation })
+    // Map the database field names to the expected frontend field names
+    const mappedReservation = {
+      ...updatedReservation,
+      rental_start_date: updatedReservation.start_date,
+      rental_end_date: updatedReservation.end_date
+    };
+
+    return NextResponse.json({ reservation: mappedReservation })
   } catch (err) {
     return NextResponse.json(
       { error: 'Failed to update reservation' },

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { mutate } from 'swr'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -56,6 +57,9 @@ export default function LoginPage() {
         setError(data.error || 'Login failed')
         return
       }
+
+      // Mutate the session to update the cache immediately and trigger revalidation
+      await mutate('/api/auth/session', { user: data.user }, { revalidate: true })
 
       // Redirect to dashboard
       router.push('/dashboard')

@@ -28,7 +28,7 @@ export default function OwnerDashboard() {
     if (!isLoading && !user) {
       router.push('/auth/login')
     }
-  }, [user, isLoading, router])
+  }, [user, isLoading]) // Removed router from dependency array to prevent infinite loop
 
   useEffect(() => {
     const fetchData = async () => {

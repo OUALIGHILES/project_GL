@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS public.listings (
   price_per_day NUMERIC(10,2) NOT NULL,
   deposit_amount NUMERIC(10,2) NOT NULL DEFAULT 0,
   category_id UUID REFERENCES public.categories(id) ON DELETE SET NULL,
+  address TEXT,
+  city TEXT,
+  country TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );

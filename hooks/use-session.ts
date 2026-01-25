@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import useSWR from 'swr'
 
 interface User {
@@ -22,18 +23,30 @@ const fetcher = async (url: string) => {
 }
 
 export function useSession(): Session {
-  const { data, isLoading, error } = useSWR(
+  const { data, isLoading: swrIsLoading, error } = useSWR(
     '/api/auth/session',
     fetcher,
     {
       revalidateOnFocus: false,
       dedupingInterval: 60000, // 1 minute
+      // Don't revalidate immediately on mount to prevent flickering
+      revalidateOnMount: false,
     }
   )
 
+  // Track initial loading state separately to prevent flickering
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false)
+
+  useEffect(() => {
+    // Mark initial load as complete after first data is received
+    if (data !== undefined || error) {
+      setInitialLoadComplete(true)
+    }
+  }, [data, error])
+
   return {
     user: data?.user || null,
-    isLoading,
+    isLoading: !initialLoadComplete || swrIsLoading,
     isAuthenticated: !!data?.user && !error,
   }
 }
