@@ -204,7 +204,18 @@ export default function OwnerDashboard() {
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">{reservation.renter?.full_name || 'Unknown'}</div>
+                          <div className="flex items-center">
+                            {reservation.renter?.avatar_url ? (
+                              <img
+                                className="h-8 w-8 rounded-full object-cover mr-3"
+                                src={reservation.renter.avatar_url}
+                                alt={`${reservation.renter.full_name}'s avatar`}
+                              />
+                            ) : (
+                              <div className="bg-gray-200 border-2 border-dashed rounded-xl w-8 h-8 mr-3" />
+                            )}
+                            <div className="text-sm text-gray-900">{reservation.renter?.full_name || 'Unknown'}</div>
+                          </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                           {new Date(reservation.rental_start_date).toISOString().split('T')[0]}
