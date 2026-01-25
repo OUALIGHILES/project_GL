@@ -213,13 +213,17 @@ export async function POST(request: NextRequest) {
     const serviceRoleSupabase = getServiceRoleSupabase()
 
     // Check for conflicts - get all confirmed/pending reservations
+    // Format dates to YYYY-MM-DD to ensure consistency
+    const newStartDateStr = startDate.toISOString().split('T')[0];
+    const newEndDateStr = endDate.toISOString().split('T')[0];
+
     const { data: conflicts } = await serviceRoleSupabase
       .from('reservations')
       .select('id')
       .eq('listing_id', listing_id)
       .in('status', ['confirmed', 'pending'])
-      .lt('start_date', endDate.toISOString().split('T')[0]) // existing start < new end
-      .gt('end_date', startDate.toISOString().split('T')[0]) // existing end > new start
+      .lt('start_date', newEndDateStr) // existing start < new end
+      .gt('end_date', newStartDateStr) // existing end > new start
 
     if (conflicts && conflicts.length > 0) {
       return NextResponse.json(
@@ -289,8 +293,8 @@ export async function POST(request: NextRequest) {
         {
           listing_id,
           renter_id: userId,
-          start_date: startDate.toISOString().split('T')[0], // Store as date string
-          end_date: endDate.toISOString().split('T')[0], // Store as date string
+          start_date: newStartDateStr, // Store as date string
+          end_date: newEndDateStr, // Store as date string
           total_price,
           insurance_option: body.insurance_option || false,
           status: 'pending',
