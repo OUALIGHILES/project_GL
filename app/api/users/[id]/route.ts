@@ -10,10 +10,10 @@ function isValidUUID(uuid: string): boolean {
 // Using the newer Next.js 13+ app directory API route format
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const userId = params.id
+    const { id: userId } = await params;
 
     // Validate the userId
     if (!userId || userId === 'undefined' || !isValidUUID(userId)) {
@@ -82,10 +82,10 @@ export async function PUT(
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const userId = params.id
+    const { id: userId } = await params;
 
     // Validate the userId
     if (!userId || userId === 'undefined' || !isValidUUID(userId)) {

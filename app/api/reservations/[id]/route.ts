@@ -75,27 +75,45 @@ export async function GET(
       .single()
 
     if (error) {
-      return NextResponse.json(
-        { error: 'Reservation not found' },
-        { status: 404 }
-      )
+      console.error('Supabase error fetching reservation:', error);
+      // If the error is due to no rows found, return 404
+      if (error.code === 'PGRST116' || error.message.includes('0 rows')) {
+        return NextResponse.json(
+          { error: 'Reservation not found' },
+          { status: 404 }
+        )
+      }
+      return NextResponse.json({ error: error.message }, { status: 400 })
     }
 
     // Verify access (user is renter or owner of item)
     const isRenter = reservation.renter_id === userId
-    const { data: listingOwner } = await serviceRoleSupabase
-      .from('listings')
-      .select('owner_id')
-      .eq('id', reservation.listing_id)
-      .single()
 
-    const isOwner = listingOwner?.owner_id === userId
+    // Check if the reservation exists and user has access
+    if (!isRenter) {
+      // If user is not the renter, check if they're the owner
+      const { data: listingOwner, error: ownerError } = await serviceRoleSupabase
+        .from('listings')
+        .select('owner_id')
+        .eq('id', reservation.listing_id)
+        .single()
 
-    if (!isRenter && !isOwner) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
+      if (ownerError) {
+        console.error('Error fetching listing owner:', ownerError);
+        return NextResponse.json(
+          { error: 'Access verification failed' },
+          { status: 401 }
+        )
+      }
+
+      const isOwner = listingOwner?.owner_id === userId
+
+      if (!isOwner) {
+        return NextResponse.json(
+          { error: 'Unauthorized' },
+          { status: 401 }
+        )
+      }
     }
 
     // Map the database field names to the expected frontend field names
@@ -189,11 +207,19 @@ export async function PUT(
     }
 
     // Verify authorization - only owner can approve/reject
-    const { data: listing } = await serviceRoleSupabase
+    const { data: listing, error: listingError } = await serviceRoleSupabase
       .from('listings')
       .select('owner_id')
       .eq('id', reservation.listing_id)
       .single()
+
+    if (listingError) {
+      console.error('Error fetching listing owner:', listingError);
+      return NextResponse.json(
+        { error: 'Access verification failed' },
+        { status: 401 }
+      )
+    }
 
     if (listing?.owner_id !== userId) {
       return NextResponse.json(

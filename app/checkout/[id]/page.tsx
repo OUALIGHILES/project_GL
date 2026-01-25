@@ -46,14 +46,21 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
   const fetchReservation = async (reservationId: string) => {
     try {
       const response = await fetch(`/api/reservations/${reservationId}`)
-      if (!response.ok) {
-        throw new Error('Reservation not found')
-      }
       const data = await response.json()
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          setError('Reservation not found. It may have been deleted or the link may be incorrect.')
+        } else {
+          setError(data.error || 'Failed to load reservation')
+        }
+        return
+      }
+
       setReservation(data.reservation)
     } catch (err) {
       console.log('[v0] Error fetching reservation:', err)
-      setError('Failed to load reservation')
+      setError('An error occurred while loading the reservation.')
     } finally {
       setIsLoading(false)
     }
