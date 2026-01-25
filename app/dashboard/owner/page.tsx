@@ -14,7 +14,7 @@ interface Reservation {
   rental_end_date: string
   total_price: number
   listing_id: string
-  renter?: { id: string; full_name: string; avatar_url: string }
+  renter?: { id: string; full_name: string; name: string; avatar_url: string }
   listing?: { id: string; title: string; images: string[] }
   created_at?: string
 }
@@ -214,7 +214,7 @@ export default function OwnerDashboard() {
                             ) : (
                               <div className="bg-gray-200 border-2 border-dashed rounded-xl w-8 h-8 mr-3" />
                             )}
-                            <div className="text-sm text-gray-900">{reservation.renter?.full_name || 'Unknown'}</div>
+                            <div className="text-sm text-gray-900">{reservation.renter?.full_name || reservation.renter?.name || 'Unknown'}</div>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
