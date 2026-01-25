@@ -235,7 +235,8 @@ export async function PUT(
       cancelled: [],
     }
 
-    if (!(status in validStatuses) || !validStatuses[status as keyof typeof validStatuses].includes(status)) {
+    const currentStatus = reservation.status;
+    if (!validStatuses[currentStatus as keyof typeof validStatuses].includes(status)) {
       return NextResponse.json(
         { error: 'Invalid status transition' },
         { status: 400 }
