@@ -1,12 +1,12 @@
-'use client'
+'use client';
 
 import React from "react"
-
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from '@/hooks/use-session'
+import StarRating from '@/components/StarRating'
 
 interface Listing {
   id: string
@@ -155,20 +155,12 @@ export default function ReviewPage({ params }: { params: Promise<{ id: string }>
               <label className="block text-sm font-medium text-foreground mb-3">
                 Rating
               </label>
-              <div className="flex gap-2">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setRating(star)}
-                    className={`text-3xl transition-colors ${
-                      star <= rating ? 'text-yellow-500' : 'text-muted-foreground'
-                    }`}
-                  >
-                    ★
-                  </button>
-                ))}
-              </div>
+              <StarRating
+                rating={rating}
+                onRatingChange={setRating}
+                size="lg"
+                interactive={true}
+              />
             </div>
 
             {/* Comment */}
