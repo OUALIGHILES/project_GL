@@ -18,18 +18,10 @@ const StarRating: React.FC<StarRatingProps> = ({
   readonly = false,
 }) => {
   const [hoverRating, setHoverRating] = useState(0);
-  const [currentRating, setCurrentRating] = useState(rating);
-
-  // Update local state when rating prop changes
-  React.useEffect(() => {
-    setCurrentRating(rating);
-  }, [rating]);
 
   const handleClick = (starValue: number) => {
     if (readonly || !interactive) return;
-    const newRating = starValue;
-    setCurrentRating(newRating);
-    onRatingChange(newRating);
+    onRatingChange(starValue);
   };
 
   const handleMouseEnter = (starValue: number) => {
@@ -59,7 +51,7 @@ const StarRating: React.FC<StarRatingProps> = ({
   return (
     <div className="flex items-center gap-1">
       {stars.map((star) => {
-        const isFilled = star <= (hoverRating || currentRating);
+        const isFilled = star <= (hoverRating || rating);
         return (
           <button
             key={star}
@@ -91,7 +83,7 @@ const StarRating: React.FC<StarRatingProps> = ({
         );
       })}
       <span className="ml-2 text-sm text-muted-foreground">
-        {currentRating} out of 5
+        {rating} out of 5
       </span>
     </div>
   );

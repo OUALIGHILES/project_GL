@@ -160,6 +160,7 @@ export default function ReviewPage({ params }: { params: Promise<{ id: string }>
                 onRatingChange={setRating}
                 size="lg"
                 interactive={true}
+                readonly={false}
               />
             </div>
 

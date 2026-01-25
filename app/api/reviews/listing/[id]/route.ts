@@ -23,13 +23,32 @@ export async function GET(
       )
     }
 
+    // First, get all reservations for the listing
+    const { data: reservations, error: reservationError } = await supabase
+      .from('reservations')
+      .select('id')
+      .eq('listing_id', listingId)
+
+    if (reservationError) {
+      console.error('Error fetching reservations:', reservationError);
+      return NextResponse.json({ error: reservationError.message }, { status: 500 })
+    }
+
+    if (!reservations || reservations.length === 0) {
+      return NextResponse.json({ reviews: [] })
+    }
+
+    // Extract reservation IDs
+    const reservationIds = reservations.map(res => res.id)
+
+    // Then get all reviews for those reservations
     const { data: reviews, error } = await supabase
       .from('reviews')
       .select(`
         *,
         reviewer:users(id, full_name, avatar_url)
       `)
-      .eq('listing_id', listingId)
+      .in('reservation_id', reservationIds)
       .order('created_at', { ascending: false })
 
     if (error) {

@@ -19,13 +19,31 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    // First, get all reservations for the listing
+    const { data: reservations, error: reservationError } = await supabase
+      .from('reservations')
+      .select('id')
+      .eq('listing_id', listingId)
+
+    if (reservationError) {
+      return NextResponse.json({ error: reservationError.message }, { status: 400 })
+    }
+
+    if (!reservations || reservations.length === 0) {
+      return NextResponse.json({ reviews: [] })
+    }
+
+    // Extract reservation IDs
+    const reservationIds = reservations.map(res => res.id)
+
+    // Then get all reviews for those reservations
     const { data: reviews, error } = await supabase
       .from('reviews')
       .select(`
         *,
         reviewer:users(id, full_name, avatar_url)
       `)
-      .eq('listing_id', listingId)
+      .in('reservation_id', reservationIds)
       .order('created_at', { ascending: false })
 
     if (error) {
@@ -72,7 +90,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if user has completed a rental for this item
-    const { data: completedRental } = await supabase
+    const { data: completedRental, error: reservationError } = await supabase
       .from('reservations')
       .select('id')
       .eq('listing_id', listing_id)
@@ -80,24 +98,24 @@ export async function POST(request: NextRequest) {
       .eq('status', 'completed')
       .single()
 
-    if (!completedRental) {
+    if (reservationError || !completedRental) {
       return NextResponse.json(
         { error: 'You can only review items you have rented' },
         { status: 403 }
       )
     }
 
-    // Check if already reviewed
+    // Check if already reviewed this specific reservation
     const { data: existingReview } = await supabase
       .from('reviews')
       .select('id')
-      .eq('listing_id', listing_id)
+      .eq('reservation_id', completedRental.id)
       .eq('reviewer_id', userId)
       .single()
 
     if (existingReview) {
       return NextResponse.json(
-        { error: 'You have already reviewed this item' },
+        { error: 'You have already reviewed this rental' },
         { status: 409 }
       )
     }
@@ -106,7 +124,7 @@ export async function POST(request: NextRequest) {
       .from('reviews')
       .insert([
         {
-          listing_id,
+          reservation_id: completedRental.id, // Use reservation_id instead of listing_id
           reviewer_id: userId,
           rating,
           comment,
@@ -117,11 +135,13 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (error) {
+      console.error('Error creating review:', error);
       return NextResponse.json({ error: error.message }, { status: 400 })
     }
 
     return NextResponse.json({ review }, { status: 201 })
   } catch (err) {
+    console.error('Error in POST /api/reviews:', err);
     return NextResponse.json(
       { error: 'Failed to create review' },
       { status: 500 }
