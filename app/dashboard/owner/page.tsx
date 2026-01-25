@@ -192,7 +192,7 @@ export default function OwnerDashboard() {
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
                             {reservation.listing && reservation.listing.images && reservation.listing.images[0] && (
-                              <div className="flex-shrink-0 h-10 w-10">
+                              <div className="flex-shrink-0 h-10 w-10 mr-3">
                                 <Image
                                   className="h-10 w-10 rounded-md object-cover"
                                   src={reservation.listing.images[0] || "/placeholder.svg"}
@@ -202,7 +202,7 @@ export default function OwnerDashboard() {
                                 />
                               </div>
                             )}
-                            <div className="ml-4">
+                            <div>
                               <div className="text-sm font-medium text-gray-900">
                                 {reservation.listing?.title ||
                                  reservation.title ||
