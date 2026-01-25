@@ -126,7 +126,8 @@ export async function GET(request: NextRequest) {
         .from('reservations')
         .select(`
           *,
-          renter:users!renter_id(id, full_name, avatar_url)
+          renter:users!renter_id(id, full_name, avatar_url),
+          listing:listings!listing_id(id, title, images)
         `)
         .in('listing_id', listingIds);
     } else {
