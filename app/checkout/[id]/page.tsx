@@ -66,7 +66,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
     }
   }
 
-  const handlePayment = async () => {
+  const handlePayment = async (isTestPayment = false) => {
     setError('')
     setIsProcessing(true)
 
@@ -79,6 +79,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
           amount: reservation!.total_price,
           customer_name: reservation!.renter.full_name,
           customer_email: reservation!.renter.email,
+          test_payment: isTestPayment,
         }),
       })
 
@@ -89,17 +90,33 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
         return
       }
 
-      // Redirect to Chargily checkout
-      if (data.checkout_url) {
-        window.location.href = data.checkout_url
+      if (isTestPayment) {
+        // Handle test payment success
+        if (data.success) {
+          alert(data.message || 'Test payment completed successfully!');
+          // Optionally redirect to a success page or dashboard
+          router.push('/dashboard/renter');
+        } else {
+          setError(data.error || 'Test payment failed');
+        }
       } else {
-        setError('Failed to create checkout session')
+        // Handle real payment redirect
+        if (data.checkout_url) {
+          window.location.href = data.checkout_url
+        } else {
+          setError('Failed to create checkout session')
+        }
       }
     } catch (err) {
       setError('An error occurred. Please try again.')
     } finally {
       setIsProcessing(false)
     }
+  }
+
+  const handleTestPayment = async () => {
+    if (!reservation) return;
+    await handlePayment(true);
   }
 
   if (isLoading) {
@@ -251,13 +268,24 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
                 </div>
               </div>
 
-              <Button
-                onClick={handlePayment}
-                disabled={isProcessing}
-                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground py-3 text-lg"
-              >
-                {isProcessing ? 'Processing...' : `Pay ${reservation.total_price}DA`}
-              </Button>
+              <div className="space-y-3">
+                <Button
+                  onClick={handlePayment}
+                  disabled={isProcessing}
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground py-3 text-lg"
+                >
+                  {isProcessing ? 'Processing...' : `Pay ${reservation.total_price}DA`}
+                </Button>
+
+                <Button
+                  onClick={handleTestPayment}
+                  disabled={isProcessing}
+                  variant="outline"
+                  className="w-full py-3 text-lg"
+                >
+                  {isProcessing ? 'Processing...' : 'Test Payment (Simulate Success)'}
+                </Button>
+              </div>
 
               <p className="text-xs text-muted-foreground text-center mt-4">
                 By clicking pay, you agree to our terms and conditions
