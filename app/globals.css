@@ -217,4 +217,14 @@
     letter-spacing: 1px;
     font-weight: 400;
   }
+
+  /* RTL Support for Arabic */
+  [dir="rtl"] .logo-text-prefix,
+  [dir="rtl"] .logo-text-suffix {
+    letter-spacing: 0;
+  }
+
+  [dir="rtl"] .logo-icon {
+    margin: 0 5px;
+  }
 }

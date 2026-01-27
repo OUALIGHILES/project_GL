@@ -3,8 +3,11 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession } from '@/hooks/use-session'
+import { useLanguage } from '@/contexts/LanguageContext'
 import { Button } from '@/components/ui/button'
 import { DZRentitLogo } from '@/components/DZRentitLogo'
+import { ModeToggle } from '@/components/ui/mode-toggle'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +19,7 @@ import {
 export function Navbar() {
   const router = useRouter()
   const { user, isLoading: sessionLoading } = useSession()
+  const { t } = useLanguage()
 
   return (
     <nav className="sticky top-0 z-40 border-b border-border bg-background">
@@ -27,26 +31,37 @@ export function Navbar() {
           {/* Navigation Links */}
           <div className="hidden md:flex items-center gap-8">
             <Link href="/" className="text-foreground hover:text-primary text-sm font-medium">
-              Home
+              {t('home')}
             </Link>
             <Link href="/search" className="text-foreground hover:text-primary text-sm font-medium">
-              Browse
+              {t('browse')}
             </Link>
             <Link href="#features" className="text-foreground hover:text-primary text-sm font-medium">
-              Features
+              {t('features')}
             </Link>
             <Link href="#about" className="text-foreground hover:text-primary text-sm font-medium">
-              About Us
+              {t('aboutUs')}
             </Link>
             {!sessionLoading && user && (
               <Link href="/mylistings" className="text-foreground hover:text-primary text-sm font-medium">
-                My Listings
+                {t('myListings')}
+              </Link>
+            )}
+            {!sessionLoading && user && (
+              <Link href="/messages" className="text-foreground hover:text-primary text-sm font-medium">
+                {t('messages')}
               </Link>
             )}
           </div>
 
           {/* Right Section */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2"> {/* Reduced gap to accommodate new button */}
+            {/* Language Switcher */}
+            <LanguageSwitcher />
+
+            {/* Dark Mode Toggle */}
+            <ModeToggle />
+
             {sessionLoading ? (
               // Show skeleton/loading state while session is loading
               <div className="flex items-center gap-2">
@@ -57,7 +72,7 @@ export function Navbar() {
               <>
                 <Link href="/dashboard">
                   <Button variant="default" size="sm">
-                    Dashboard
+                    {t('dashboard')}
                   </Button>
                 </Link>
                 <DropdownMenu>
@@ -70,13 +85,13 @@ export function Navbar() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
                     <DropdownMenuItem onSelect={() => router.push('/dashboard')}>
-                      Dashboard
+                      {t('dashboard')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => router.push('/profile')}>
-                      Profile
+                      {t('profile')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => router.push('/settings')}>
-                      Settings
+                      {t('settings')}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
@@ -86,7 +101,7 @@ export function Navbar() {
                         window.location.href = '/'
                       }}
                     >
-                      Log out
+                      {t('logout')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -95,12 +110,12 @@ export function Navbar() {
               <>
                 <Link href="/auth/login">
                   <Button variant="outline" size="sm">
-                    Log In
+                    {t('login')}
                   </Button>
                 </Link>
                 <Link href="/auth/signup">
                   <Button size="sm">
-                    Sign Up
+                    {t('signup')}
                   </Button>
                 </Link>
               </>
